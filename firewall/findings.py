@@ -5,6 +5,7 @@ from enum import StrEnum
 class Kind(StrEnum):
     """The types of sensitive data the firewall can detect."""
     EMAIL = "EMAIL"
+    API_KEY = "API_KEY"
 
 
 @dataclass(frozen=True)
