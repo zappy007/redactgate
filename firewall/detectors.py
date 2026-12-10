@@ -152,3 +152,25 @@ def find_phones(text: str) -> list[Finding]:
                 findings.append(Finding(Kind.PHONE, m.start(), m.end(), m.group()))
     findings.sort(key=lambda f: f.start)
     return findings
+    # --- US SSN --------------------------------------------------------------
+# AAA-GG-SSSS with dashes or spaces (bare 9 digits deliberately NOT matched).
+SSN_CANDIDATE_RE = re.compile(r"\b(\d{3})[- ](\d{2})[- ](\d{4})\b")
+
+
+def ssn_valid(area: str, group: str, serial: str) -> bool:
+    """Reject numbers the US never issues as SSNs."""
+    if area == "000" or area == "666" or area.startswith("9"):
+        return False
+    if group == "00" or serial == "0000":
+        return False
+    return True
+
+
+def find_ssns(text: str) -> list[Finding]:
+    """Return SSN-shaped numbers that pass the issuing rules."""
+    findings = []
+    for m in SSN_CANDIDATE_RE.finditer(text):
+        area, group, serial = m.groups()
+        if ssn_valid(area, group, serial):
+            findings.append(Finding(Kind.SSN, m.start(), m.end(), m.group()))
+    return findings

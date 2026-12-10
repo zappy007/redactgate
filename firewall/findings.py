@@ -10,6 +10,7 @@ class Kind(StrEnum):
     AADHAAR = "AADHAAR"
     PAN = "PAN"
     PHONE = "PHONE"
+    SSN = "SSN"
 
 
 @dataclass(frozen=True)
