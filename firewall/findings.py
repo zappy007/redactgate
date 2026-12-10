@@ -7,6 +7,7 @@ class Kind(StrEnum):
     EMAIL = "EMAIL"
     API_KEY = "API_KEY"
     CREDIT_CARD = "CREDIT_CARD"
+    AADHAAR = "AADHAAR"
 
 
 @dataclass(frozen=True)

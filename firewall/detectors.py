@@ -58,3 +58,58 @@ def find_credit_cards(text: str) -> list[Finding]:
         if 13 <= len(digits) <= 19 and luhn_valid(digits):
             findings.append(Finding(Kind.CREDIT_CARD, m.start(), m.end(), m.group()))
     return findings
+    # --- Aadhaar -------------------------------------------------------------
+# 12 digits, first digit 2-9, optionally grouped 4-4-4 with spaces or dashes.
+AADHAAR_CANDIDATE_RE = re.compile(r"\b[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}\b")
+
+# Verhoeff checksum tables (standard published tables).
+# D: multiplication table, P: permutation table, INV: inverse table.
+_VERHOEFF_D = [
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    [1, 2, 3, 4, 0, 6, 7, 8, 9, 5],
+    [2, 3, 4, 0, 1, 7, 8, 9, 5, 6],
+    [3, 4, 0, 1, 2, 8, 9, 5, 6, 7],
+    [4, 0, 1, 2, 3, 9, 5, 6, 7, 8],
+    [5, 9, 8, 7, 6, 0, 4, 3, 2, 1],
+    [6, 5, 9, 8, 7, 1, 0, 4, 3, 2],
+    [7, 6, 5, 9, 8, 2, 1, 0, 4, 3],
+    [8, 7, 6, 5, 9, 3, 2, 1, 0, 4],
+    [9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
+]
+_VERHOEFF_P = [
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    [1, 5, 7, 6, 2, 8, 3, 0, 9, 4],
+    [5, 8, 0, 3, 7, 9, 6, 1, 4, 2],
+    [8, 9, 1, 6, 0, 4, 3, 5, 2, 7],
+    [9, 4, 5, 3, 1, 2, 6, 8, 7, 0],
+    [4, 2, 8, 6, 5, 7, 3, 9, 0, 1],
+    [2, 7, 9, 3, 8, 0, 6, 4, 1, 5],
+    [7, 0, 4, 6, 9, 1, 3, 2, 5, 8],
+]
+_VERHOEFF_INV = [0, 4, 3, 2, 1, 5, 6, 7, 8, 9]
+
+
+def verhoeff_valid(number: str) -> bool:
+    """True if the last digit is a correct Verhoeff check digit for the rest."""
+    c = 0
+    for i, ch in enumerate(reversed(number)):
+        c = _VERHOEFF_D[c][_VERHOEFF_P[i % 8][int(ch)]]
+    return c == 0
+
+
+def verhoeff_check_digit(number: str) -> str:
+    """Compute the check digit to append to `number` (used to build test data)."""
+    c = 0
+    for i, ch in enumerate(reversed(number)):
+        c = _VERHOEFF_D[c][_VERHOEFF_P[(i + 1) % 8][int(ch)]]
+    return str(_VERHOEFF_INV[c])
+
+
+def find_aadhaar(text: str) -> list[Finding]:
+    """Return Aadhaar-shaped numbers that pass the Verhoeff check."""
+    findings = []
+    for m in AADHAAR_CANDIDATE_RE.finditer(text):
+        digits = re.sub(r"[ -]", "", m.group())
+        if verhoeff_valid(digits):
+            findings.append(Finding(Kind.AADHAAR, m.start(), m.end(), m.group()))
+    return findings
