@@ -8,6 +8,8 @@ class Kind(StrEnum):
     API_KEY = "API_KEY"
     CREDIT_CARD = "CREDIT_CARD"
     AADHAAR = "AADHAAR"
+    PAN = "PAN"
+    PHONE = "PHONE"
 
 
 @dataclass(frozen=True)

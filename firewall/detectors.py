@@ -113,3 +113,42 @@ def find_aadhaar(text: str) -> list[Finding]:
         if verhoeff_valid(digits):
             findings.append(Finding(Kind.AADHAAR, m.start(), m.end(), m.group()))
     return findings
+    # --- PAN -----------------------------------------------------------------
+# 5 letters, 4 digits, 1 letter. The 4th letter is the holder type
+# (P person, C company, H HUF, F firm, A AOP, T trust, B BOI,
+#  L local authority, J artificial juridical person, G government).
+PAN_RE = re.compile(r"\b[A-Z]{3}[PCHFATBLJG][A-Z]\d{4}[A-Z]\b")
+
+
+def find_pan(text: str) -> list[Finding]:
+    """Return every PAN-shaped code (uppercase only)."""
+    return [
+        Finding(Kind.PAN, m.start(), m.end(), m.group())
+        for m in PAN_RE.finditer(text)
+    ]
+
+
+# --- Phone numbers ---------------------------------------------------------
+# (?<![\w+]) = "not preceded by a letter, digit, _ or +"; (?!\w) = "not followed by one".
+# Used instead of \b because \b does not work before "+" or "(".
+PHONE_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    # India: optional +91 or 0, then 10 digits starting 6-9, optionally split 5-5.
+    ("india", re.compile(r"(?<![\w+])(?:\+91[ -]?|0)?[6-9]\d{4}[ -]?\d{5}(?!\w)")),
+    # US: optional +1, area code (bracketed or not), separators REQUIRED.
+    ("us", re.compile(r"(?<![\w+])(?:\+1[ .-]?)?(?:\(\d{3}\) ?|\d{3}[ .-])\d{3}[ .-]\d{4}(?!\w)")),
+    # International: + and 1-3 digit country code, then 7-14 more digits.
+    ("intl", re.compile(r"(?<![\w+])\+\d{1,3}(?:[ -]?\d){7,14}(?!\w)")),
+]
+
+
+def find_phones(text: str) -> list[Finding]:
+    """Return phone numbers; if several patterns match the same text, keep one."""
+    seen: set[tuple[int, int]] = set()
+    findings = []
+    for _region, pattern in PHONE_PATTERNS:
+        for m in pattern.finditer(text):
+            if (m.start(), m.end()) not in seen:
+                seen.add((m.start(), m.end()))
+                findings.append(Finding(Kind.PHONE, m.start(), m.end(), m.group()))
+    findings.sort(key=lambda f: f.start)
+    return findings
