@@ -6,6 +6,7 @@ class Kind(StrEnum):
     """The types of sensitive data the firewall can detect."""
     EMAIL = "EMAIL"
     API_KEY = "API_KEY"
+    CREDIT_CARD = "CREDIT_CARD"
 
 
 @dataclass(frozen=True)

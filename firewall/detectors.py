@@ -32,3 +32,29 @@ def find_api_keys(text: str) -> list[Finding]:
             findings.append(Finding(Kind.API_KEY, m.start(), m.end(), m.group()))
     findings.sort(key=lambda f: f.start)
     return findings
+    # Candidates: 13–19 digits, optionally split by single spaces or dashes.
+# e.g. 4111111111111111, 4111 1111 1111 1111, 4111-1111-1111-1111
+CARD_CANDIDATE_RE = re.compile(r"\b(?:\d[ -]?){12,18}\d\b")
+
+
+def luhn_valid(number: str) -> bool:
+    """Luhn checksum: True if a string of digits could be a real card number."""
+    total = 0
+    for i, ch in enumerate(reversed(number)):
+        digit = int(ch)
+        if i % 2 == 1:      # every second digit, counting from the right
+            digit *= 2
+            if digit > 9:
+                digit -= 9
+        total += digit
+    return total % 10 == 0
+
+
+def find_credit_cards(text: str) -> list[Finding]:
+    """Return card numbers that look right AND pass the Luhn check."""
+    findings = []
+    for m in CARD_CANDIDATE_RE.finditer(text):
+        digits = re.sub(r"[ -]", "", m.group())  # strip spaces and dashes
+        if 13 <= len(digits) <= 19 and luhn_valid(digits):
+            findings.append(Finding(Kind.CREDIT_CARD, m.start(), m.end(), m.group()))
+    return findings
