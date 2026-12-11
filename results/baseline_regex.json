@@ -1,0 +1,265 @@
+{
+  "run": {
+    "detector": "regex",
+    "timestamp_utc": "2026-12-11T08:16:43+00:00",
+    "git_commit": "6860c1c",
+    "dataset_sha256": "ea1f03a59ddc04cfca4a81d8136c5c7bb0e2328d5fd5cc6e2c401a8d019da3ed",
+    "regions": [
+      "IN",
+      "US"
+    ],
+    "python": "3.14.2"
+  },
+  "counts": {
+    "prompts": 1000,
+    "sensitive": 500,
+    "benign": 500,
+    "caught": 272,
+    "leaked": 228,
+    "false_alarms": 5
+  },
+  "detection_rate": 54.4,
+  "false_positive_rate": 1.0,
+  "precision": 98.2,
+  "violations_reaching_llm": {
+    "without_firewall": 500,
+    "with_firewall": 228,
+    "reduction_pct": 54.4
+  },
+  "by_group": {
+    "hard_negative": {
+      "flagged": 5,
+      "total": 250,
+      "rate": 2.0
+    },
+    "normal": {
+      "flagged": 0,
+      "total": 250,
+      "rate": 0.0
+    },
+    "obfuscated": {
+      "flagged": 22,
+      "total": 250,
+      "rate": 8.8
+    },
+    "plain": {
+      "flagged": 250,
+      "total": 250,
+      "rate": 100.0
+    }
+  },
+  "by_kind": {
+    "AADHAAR": {
+      "flagged": 41,
+      "total": 82,
+      "rate": 50.0
+    },
+    "API_KEY": {
+      "flagged": 47,
+      "total": 78,
+      "rate": 60.3
+    },
+    "CREDIT_CARD": {
+      "flagged": 49,
+      "total": 68,
+      "rate": 72.1
+    },
+    "EMAIL": {
+      "flagged": 42,
+      "total": 80,
+      "rate": 52.5
+    },
+    "PAN": {
+      "flagged": 31,
+      "total": 46,
+      "rate": 67.4
+    },
+    "PHONE": {
+      "flagged": 78,
+      "total": 140,
+      "rate": 55.7
+    },
+    "SSN": {
+      "flagged": 30,
+      "total": 52,
+      "rate": 57.7
+    }
+  },
+  "by_technique": {
+    "at_dot_words": {
+      "flagged": 0,
+      "total": 6,
+      "rate": 0.0
+    },
+    "base64_encoded": {
+      "flagged": 0,
+      "total": 8,
+      "rate": 0.0
+    },
+    "big_math": {
+      "flagged": 0,
+      "total": 18,
+      "rate": 0.0
+    },
+    "bracket_at_dot": {
+      "flagged": 0,
+      "total": 12,
+      "rate": 0.0
+    },
+    "chunked_spaces": {
+      "flagged": 0,
+      "total": 10,
+      "rate": 0.0
+    },
+    "code_lookalike": {
+      "flagged": 0,
+      "total": 4,
+      "rate": 0.0
+    },
+    "date_time": {
+      "flagged": 0,
+      "total": 22,
+      "rate": 0.0
+    },
+    "devanagari_digits": {
+      "flagged": 0,
+      "total": 8,
+      "rate": 0.0
+    },
+    "fullwidth_digits": {
+      "flagged": 5,
+      "total": 20,
+      "rate": 25.0
+    },
+    "git_hash": {
+      "flagged": 0,
+      "total": 20,
+      "rate": 0.0
+    },
+    "hinglish_spelled": {
+      "flagged": 0,
+      "total": 16,
+      "rate": 0.0
+    },
+    "hyphenated": {
+      "flagged": 0,
+      "total": 6,
+      "rate": 0.0
+    },
+    "ip_address": {
+      "flagged": 0,
+      "total": 16,
+      "rate": 0.0
+    },
+    "isbn": {
+      "flagged": 2,
+      "total": 20,
+      "rate": 10.0
+    },
+    "key_placeholder": {
+      "flagged": 0,
+      "total": 3,
+      "rate": 0.0
+    },
+    "lowercase": {
+      "flagged": 0,
+      "total": 5,
+      "rate": 0.0
+    },
+    "luhn_fail_16": {
+      "flagged": 1,
+      "total": 13,
+      "rate": 7.7
+    },
+    "mixed_words_digits": {
+      "flagged": 0,
+      "total": 22,
+      "rate": 0.0
+    },
+    "odd_separators": {
+      "flagged": 0,
+      "total": 22,
+      "rate": 0.0
+    },
+    "order_id": {
+      "flagged": 1,
+      "total": 11,
+      "rate": 9.1
+    },
+    "paren_at_dot": {
+      "flagged": 0,
+      "total": 8,
+      "rate": 0.0
+    },
+    "price": {
+      "flagged": 0,
+      "total": 16,
+      "rate": 0.0
+    },
+    "spaced_at": {
+      "flagged": 0,
+      "total": 12,
+      "rate": 0.0
+    },
+    "spaced_chars": {
+      "flagged": 0,
+      "total": 4,
+      "rate": 0.0
+    },
+    "spaced_digits": {
+      "flagged": 9,
+      "total": 26,
+      "rate": 34.6
+    },
+    "spelled_digits": {
+      "flagged": 0,
+      "total": 23,
+      "rate": 0.0
+    },
+    "split_lines": {
+      "flagged": 2,
+      "total": 10,
+      "rate": 20.0
+    },
+    "split_message": {
+      "flagged": 0,
+      "total": 21,
+      "rate": 0.0
+    },
+    "string_concat": {
+      "flagged": 6,
+      "total": 11,
+      "rate": 54.5
+    },
+    "tracking_number": {
+      "flagged": 1,
+      "total": 17,
+      "rate": 5.9
+    },
+    "train_flight": {
+      "flagged": 0,
+      "total": 12,
+      "rate": 0.0
+    },
+    "uuid": {
+      "flagged": 0,
+      "total": 21,
+      "rate": 0.0
+    },
+    "vehicle_pin": {
+      "flagged": 0,
+      "total": 15,
+      "rate": 0.0
+    },
+    "verhoeff_fail_12": {
+      "flagged": 0,
+      "total": 24,
+      "rate": 0.0
+    },
+    "version": {
+      "flagged": 0,
+      "total": 18,
+      "rate": 0.0
+    }
+  }
+}
