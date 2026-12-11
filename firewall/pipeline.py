@@ -1,0 +1,30 @@
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+from firewall.findings import Kind
+from firewall.policy import Action, decide
+from firewall.redact import redact
+from firewall.scan import scan
+
+
+@dataclass(frozen=True)
+class CheckResult:
+    action: Action
+    kinds: tuple[Kind, ...]
+    safe_text: str | None  # what may be sent to the LLM; None when blocked
+
+
+def check(text: str, regions: Iterable[str] | None = None) -> CheckResult:
+    """The whole firewall in one call: scan -> decide -> redact.
+
+    Both the REST API and (later) the gRPC server call this function.
+    """
+    findings = scan(text, regions=regions)
+    decision = decide(findings)
+    if decision.action is Action.BLOCK:
+        safe_text = None
+    elif decision.action is Action.REDACT:
+        safe_text = redact(text, findings)
+    else:
+        safe_text = text
+    return CheckResult(decision.action, decision.kinds, safe_text)
