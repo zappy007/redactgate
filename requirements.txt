@@ -1,5 +1,5 @@
-fastapi
-uvicorn[standard]
-pytest
-httpx2
-groq
+fastapi==0.166.0
+uvicorn[standard]==0.56.0
+pytest==9.2.0
+httpx2==2.18.1
+groq==1.7.0
