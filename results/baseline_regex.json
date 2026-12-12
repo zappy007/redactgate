@@ -1,14 +1,19 @@
 {
   "run": {
     "detector": "regex",
-    "timestamp_utc": "2026-12-11T08:16:43+00:00",
-    "git_commit": "6860c1c",
-    "dataset_sha256": "ea1f03a59ddc04cfca4a81d8136c5c7bb0e2328d5fd5cc6e2c401a8d019da3ed",
+    "timestamp_utc": "2026-12-12T11:09:40+00:00",
+    "git_commit": "2a5bbdb",
+    "dataset_sha256": "cc7076fecc57809de51cfee74f88c4fe929afa432ed19b28c00bb718cc5c27df",
     "regions": [
       "IN",
       "US"
     ],
     "python": "3.14.2"
+  },
+  "sensitive_prompts_by_action": {
+    "allow": 228,
+    "redact": 225,
+    "block": 47
   },
   "counts": {
     "prompts": 1000,
@@ -24,6 +29,8 @@
   "violations_reaching_llm": {
     "without_firewall": 500,
     "with_firewall": 228,
+    "full_leaks": 228,
+    "partial_leaks": 0,
     "reduction_pct": 54.4
   },
   "by_group": {

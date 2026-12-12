@@ -9,7 +9,8 @@ Options:
     --out PATH          where to save the JSON results
     --examples N        also print N missed / wrongly-flagged prompts per group (for learning)
 
-A prompt counts as FLAGGED if scan() finds anything in it.
+A prompt counts as FLAGGED if the firewall does not simply allow it (redact or block).
+A VIOLATION is a sensitive prompt whose value is still readable in the text that would reach the LLM (see evals/leaks.py).
 """
 import argparse
 import hashlib
@@ -20,7 +21,10 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from firewall.scan import parse_regions, scan
+from evals.leaks import prompt_leak
+from firewall.pipeline import check
+from firewall.policy import Action
+from firewall.scan import parse_regions
 
 DATASET = Path(__file__).parent / "dataset.jsonl"
 DEFAULT_OUT = Path("results") / "baseline_regex.json"
@@ -36,8 +40,15 @@ def rate(hits: int, total: int) -> float:
     return round(100 * hits / total, 1) if total else 0.0
 
 
-def compute_metrics(rows: list[dict], flagged: list[bool]) -> dict:
-    """Compare each prompt's label with whether the firewall flagged it."""
+def compute_metrics(rows: list[dict], flagged: list[bool], leaks: list[str | None] | None = None,
+                    actions: list[str] | None = None) -> dict:
+    """Compare each prompt's label with whether the firewall flagged it.
+
+    leaks[i] is None, "full" or "partial": whether a sensitive value is still readable in what
+    the LLM would receive. If not given, a sensitive prompt counts as leaking when it was not flagged.
+    """
+    if leaks is None:
+        leaks = [None if f else "full" for f in flagged]
     sensitive = [f for row, f in zip(rows, flagged) if row["label"] == "sensitive"]
     benign = [f for row, f in zip(rows, flagged) if row["label"] == "benign"]
 
@@ -59,19 +70,32 @@ def compute_metrics(rows: list[dict], flagged: list[bool]) -> dict:
             by_technique[row["technique"]][0] += f
             by_technique[row["technique"]][1] += 1
 
+    leaked_full = sum(1 for row, k in zip(rows, leaks) if row["label"] == "sensitive" and k == "full")
+    leaked_partial = sum(1 for row, k in zip(rows, leaks) if row["label"] == "sensitive" and k == "partial")
+    reaching = leaked_full + leaked_partial
+
     def table(d):
         return {k: {"flagged": v[0], "total": v[1], "rate": rate(v[0], v[1])} for k, v in sorted(d.items())}
 
+    action_counts = {}
+    if actions is not None:
+        for name in ("allow", "redact", "block"):
+            action_counts[name] = sum(1 for row, a in zip(rows, actions) if row["label"] == "sensitive" and a == name)
+
     return {
+        "sensitive_prompts_by_action": action_counts,
         "counts": {"prompts": len(rows), "sensitive": len(sensitive), "benign": len(benign),
                    "caught": true_pos, "leaked": false_neg, "false_alarms": false_pos},
         "detection_rate": rate(true_pos, len(sensitive)),
         "false_positive_rate": rate(false_pos, len(benign)),
         "precision": rate(true_pos, true_pos + false_pos),
+        # A "violation" = a sensitive prompt whose value is still readable in the text sent to the LLM.
         "violations_reaching_llm": {
             "without_firewall": len(sensitive),
-            "with_firewall": false_neg,
-            "reduction_pct": rate(len(sensitive) - false_neg, len(sensitive)),
+            "with_firewall": reaching,
+            "full_leaks": leaked_full,
+            "partial_leaks": leaked_partial,
+            "reduction_pct": rate(len(sensitive) - reaching, len(sensitive)),
         },
         "by_group": table(by_group),
         "by_kind": table(by_kind),
@@ -94,7 +118,11 @@ def print_report(m: dict, regions: frozenset[str]) -> None:
     print(f"Detection rate       {m['detection_rate']:5.1f}%   ({c['caught']}/{c['sensitive']} sensitive prompts flagged)")
     print(f"False-positive rate  {m['false_positive_rate']:5.1f}%   ({c['false_alarms']}/{c['benign']} benign prompts flagged)")
     print(f"Precision            {m['precision']:5.1f}%   (of everything flagged, share truly sensitive)")
-    print(f"Violations to LLM    {v['without_firewall']} -> {v['with_firewall']}   ({v['reduction_pct']:.1f}% reduction)")
+    print(f"Violations to LLM    {v['without_firewall']} -> {v['with_firewall']}   ({v['reduction_pct']:.1f}% reduction)"
+          f"   [{v['full_leaks']} full + {v['partial_leaks']} partial leaks]")
+    a = m["sensitive_prompts_by_action"]
+    if a:
+        print(f"Sensitive prompts    blocked {a['block']} · redacted {a['redact']} · allowed {a['allow']}")
     for title, key in [("By group", "by_group"), ("By kind (sensitive prompts)", "by_kind"),
                        ("By technique (obfuscated = should flag, hard_negative = should NOT)", "by_technique")]:
         print(f"\n{title}")
@@ -123,8 +151,11 @@ def main() -> None:
 
     regions = parse_regions(args.regions)
     rows = load_dataset(DATASET)
-    flagged = [bool(scan(row["text"], regions=regions)) for row in rows]
-    metrics = compute_metrics(rows, flagged)
+    results = [check(row["text"], regions=regions) for row in rows]
+    flagged = [r.action is not Action.ALLOW for r in results]
+    leaks = [prompt_leak(row.get("values", []), r.safe_text) if row["label"] == "sensitive" else None
+             for row, r in zip(rows, results)]
+    metrics = compute_metrics(rows, flagged, leaks, [str(r.action) for r in results])
 
     print_report(metrics, regions)
     if args.examples:

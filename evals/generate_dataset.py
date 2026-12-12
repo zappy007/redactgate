@@ -289,7 +289,7 @@ def obfuscated_prompt(r):
     name = f"{r.choice(FIRST)} {r.choice(LAST)}"
     templates = OBF_KEY_TEMPLATES if kind == "API_KEY" else OBF_TEMPLATES
     prompt = r.choice(templates).format(name=name, label=r.choice(LABELS[kind]), value=text)
-    return prompt, [item], tech
+    return prompt, [(kind, region, raw, text)], tech  # text = how the value is DISGUISED in the prompt
 
 
 # --------------------------------------------------------------------------- benign normal
@@ -427,6 +427,8 @@ def build(seed=SEED):
                 "kinds": sorted({i[0] for i in items}),
                 "regions": sorted({i[1] for i in items}),
                 "technique": tech,
+                # what the leak check looks for: raw value + how it appears in the prompt
+                "values": [{"kind": i[0], "raw": i[2], "shown": i[3]} for i in items],
             })
     return rows
 
