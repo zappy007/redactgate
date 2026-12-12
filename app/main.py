@@ -1,3 +1,4 @@
+import logging
 import time
 from functools import lru_cache
 
@@ -7,6 +8,8 @@ from pydantic import BaseModel, Field
 from app.llm import GroqClient, LLMClient, LLMError
 from firewall.pipeline import check
 from firewall.policy import Action
+
+logger = logging.getLogger("redactgate")
 
 MAX_PROMPT_CHARS = 8000  # limits cost and protects the regexes from giant inputs
 
@@ -62,7 +65,9 @@ def chat(request: ChatRequest, llm: LLMClient = Depends(get_llm)) -> ChatRespons
 
     try:
         reply = llm.complete(result.safe_text)
-    except LLMError:
+    except LLMError as exc:
+        # str(exc) is only the error TYPE (see llm.py), so it is safe to log. Never log the prompt.
+        logger.error("LLM call failed: %s", exc)
         raise HTTPException(status_code=502, detail="The LLM provider returned an error. Try again later.")
 
     return ChatResponse(action=result.action, kinds=kinds, reply=reply, firewall_ms=firewall_ms)

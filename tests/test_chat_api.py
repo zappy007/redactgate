@@ -90,3 +90,18 @@ def test_missing_api_key_returns_503(monkeypatch):
     finally:
         _groq_client.cache_clear()
     assert r.status_code == 503
+    
+
+def test_llm_failure_is_logged_without_the_prompt(caplog):
+    class LeakyBroken:
+        def complete(self, prompt: str) -> str:
+            raise LLMError("Groq request failed: NotFoundError")
+
+    app.dependency_overrides[get_llm] = lambda: LeakyBroken()
+    try:
+        r = TestClient(app).post("/v1/chat", json={"prompt": "Email asha@example.com please"})
+    finally:
+        app.dependency_overrides.clear()
+    assert r.status_code == 502
+    assert "NotFoundError" in caplog.text      # the error type is logged
+    assert "asha@example.com" not in caplog.text  # the prompt never is
