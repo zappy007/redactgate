@@ -9,6 +9,7 @@ from app.main import app, get_semantic
 from firewall.embedder import HashingEmbedder
 from firewall.findings import Kind
 from firewall.pipeline import check
+from tests.conftest import REAL_DATABASE_URL
 from firewall.semantic import (MemoryIndex, PgVectorIndex, SemanticDetector, find_candidates, findings_from,
                                vector_literal, vote)
 
@@ -136,8 +137,6 @@ def test_app_runs_without_the_layer_if_it_cannot_start(monkeypatch, caplog):
 @pytest.mark.skipif(not (os.environ.get("RUN_PGVECTOR_TESTS") and os.environ.get("DATABASE_URL")),
                     reason="opt-in: needs Neon with pgvector")
 def test_real_pgvector_round_trip():
-    from tests.conftest import REAL_DATABASE_URL
-
     import uuid
 
     idx = PgVectorIndex(REAL_DATABASE_URL, table="semantic_test_" + uuid.uuid4().hex[:8])  # never touches the real table
