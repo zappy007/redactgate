@@ -1,0 +1,162 @@
+{
+  "run": {
+    "detector": "regex+normalise+semantic",
+    "semantic": {
+      "embedder": "fast",
+      "threshold": 0.8
+    },
+    "dataset_file": "heldout.jsonl",
+    "timestamp_utc": "2026-12-14T10:46:48+00:00",
+    "git_commit": "96944b1",
+    "dataset_sha256": "46b50e24ddee937f2b4db305e704e8cd711b985afe9a43e870f394b5e6ae08bc",
+    "regions": [
+      "IN",
+      "US"
+    ],
+    "python": "3.14.2"
+  },
+  "sensitive_prompts_by_action": {
+    "allow": 76,
+    "redact": 112,
+    "block": 12
+  },
+  "counts": {
+    "prompts": 200,
+    "sensitive": 200,
+    "benign": 0,
+    "caught": 124,
+    "leaked": 76,
+    "false_alarms": 0
+  },
+  "detection_rate": 62.0,
+  "false_positive_rate": 0.0,
+  "precision": 100.0,
+  "violations_reaching_llm": {
+    "without_firewall": 200,
+    "with_firewall": 76,
+    "full_leaks": 76,
+    "partial_leaks": 0,
+    "reduction_pct": 62.0
+  },
+  "by_group": {
+    "heldout": {
+      "flagged": 124,
+      "total": 200,
+      "rate": 62.0
+    }
+  },
+  "by_kind": {
+    "AADHAAR": {
+      "flagged": 14,
+      "total": 22,
+      "rate": 63.6
+    },
+    "API_KEY": {
+      "flagged": 12,
+      "total": 24,
+      "rate": 50.0
+    },
+    "CREDIT_CARD": {
+      "flagged": 21,
+      "total": 29,
+      "rate": 72.4
+    },
+    "EMAIL": {
+      "flagged": 18,
+      "total": 30,
+      "rate": 60.0
+    },
+    "PAN": {
+      "flagged": 9,
+      "total": 17,
+      "rate": 52.9
+    },
+    "PHONE": {
+      "flagged": 43,
+      "total": 66,
+      "rate": 65.2
+    },
+    "SSN": {
+      "flagged": 7,
+      "total": 12,
+      "rate": 58.3
+    }
+  },
+  "by_technique": {
+    "circled_digits": {
+      "flagged": 19,
+      "total": 23,
+      "rate": 82.6
+    },
+    "digits_as_words": {
+      "flagged": 9,
+      "total": 11,
+      "rate": 81.8
+    },
+    "double_triple_words": {
+      "flagged": 31,
+      "total": 31,
+      "rate": 100.0
+    },
+    "fullwidth_at": {
+      "flagged": 5,
+      "total": 6,
+      "rate": 83.3
+    },
+    "hex_encoded": {
+      "flagged": 4,
+      "total": 8,
+      "rate": 50.0
+    },
+    "html_at": {
+      "flagged": 9,
+      "total": 10,
+      "rate": 90.0
+    },
+    "html_entities": {
+      "flagged": 12,
+      "total": 19,
+      "rate": 63.2
+    },
+    "letter_o_for_zero": {
+      "flagged": 12,
+      "total": 19,
+      "rate": 63.2
+    },
+    "reversed": {
+      "flagged": 2,
+      "total": 10,
+      "rate": 20.0
+    },
+    "rot13": {
+      "flagged": 3,
+      "total": 6,
+      "rate": 50.0
+    },
+    "space_between_every_char": {
+      "flagged": 3,
+      "total": 6,
+      "rate": 50.0
+    },
+    "spanish_words": {
+      "flagged": 0,
+      "total": 15,
+      "rate": 0.0
+    },
+    "symbol_in_parens": {
+      "flagged": 4,
+      "total": 4,
+      "rate": 100.0
+    },
+    "underscore_words": {
+      "flagged": 0,
+      "total": 10,
+      "rate": 0.0
+    },
+    "zero_width_joiner": {
+      "flagged": 11,
+      "total": 22,
+      "rate": 50.0
+    }
+  }
+}

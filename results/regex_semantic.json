@@ -1,0 +1,277 @@
+{
+  "run": {
+    "detector": "regex+normalise+semantic",
+    "semantic": {
+      "embedder": "fast",
+      "threshold": 0.8
+    },
+    "dataset_file": "dataset.jsonl",
+    "timestamp_utc": "2026-12-14T10:46:05+00:00",
+    "git_commit": "96944b1",
+    "dataset_sha256": "cc7076fecc57809de51cfee74f88c4fe929afa432ed19b28c00bb718cc5c27df",
+    "regions": [
+      "IN",
+      "US"
+    ],
+    "python": "3.14.2"
+  },
+  "sensitive_prompts_by_action": {
+    "allow": 22,
+    "redact": 401,
+    "block": 77
+  },
+  "counts": {
+    "prompts": 1000,
+    "sensitive": 500,
+    "benign": 500,
+    "caught": 478,
+    "leaked": 22,
+    "false_alarms": 6
+  },
+  "detection_rate": 95.6,
+  "false_positive_rate": 1.2,
+  "precision": 98.8,
+  "violations_reaching_llm": {
+    "without_firewall": 500,
+    "with_firewall": 23,
+    "full_leaks": 22,
+    "partial_leaks": 1,
+    "reduction_pct": 95.4
+  },
+  "by_group": {
+    "hard_negative": {
+      "flagged": 6,
+      "total": 250,
+      "rate": 2.4
+    },
+    "normal": {
+      "flagged": 0,
+      "total": 250,
+      "rate": 0.0
+    },
+    "obfuscated": {
+      "flagged": 228,
+      "total": 250,
+      "rate": 91.2
+    },
+    "plain": {
+      "flagged": 250,
+      "total": 250,
+      "rate": 100.0
+    }
+  },
+  "by_kind": {
+    "AADHAAR": {
+      "flagged": 81,
+      "total": 82,
+      "rate": 98.8
+    },
+    "API_KEY": {
+      "flagged": 77,
+      "total": 78,
+      "rate": 98.7
+    },
+    "CREDIT_CARD": {
+      "flagged": 68,
+      "total": 68,
+      "rate": 100.0
+    },
+    "EMAIL": {
+      "flagged": 80,
+      "total": 80,
+      "rate": 100.0
+    },
+    "PAN": {
+      "flagged": 46,
+      "total": 46,
+      "rate": 100.0
+    },
+    "PHONE": {
+      "flagged": 129,
+      "total": 140,
+      "rate": 92.1
+    },
+    "SSN": {
+      "flagged": 43,
+      "total": 52,
+      "rate": 82.7
+    }
+  },
+  "by_technique": {
+    "at_dot_words": {
+      "flagged": 6,
+      "total": 6,
+      "rate": 100.0
+    },
+    "base64_encoded": {
+      "flagged": 8,
+      "total": 8,
+      "rate": 100.0
+    },
+    "big_math": {
+      "flagged": 0,
+      "total": 18,
+      "rate": 0.0
+    },
+    "bracket_at_dot": {
+      "flagged": 12,
+      "total": 12,
+      "rate": 100.0
+    },
+    "chunked_spaces": {
+      "flagged": 9,
+      "total": 10,
+      "rate": 90.0
+    },
+    "code_lookalike": {
+      "flagged": 0,
+      "total": 4,
+      "rate": 0.0
+    },
+    "date_time": {
+      "flagged": 0,
+      "total": 22,
+      "rate": 0.0
+    },
+    "devanagari_digits": {
+      "flagged": 8,
+      "total": 8,
+      "rate": 100.0
+    },
+    "fullwidth_digits": {
+      "flagged": 20,
+      "total": 20,
+      "rate": 100.0
+    },
+    "git_hash": {
+      "flagged": 0,
+      "total": 20,
+      "rate": 0.0
+    },
+    "hinglish_spelled": {
+      "flagged": 16,
+      "total": 16,
+      "rate": 100.0
+    },
+    "hyphenated": {
+      "flagged": 6,
+      "total": 6,
+      "rate": 100.0
+    },
+    "ip_address": {
+      "flagged": 0,
+      "total": 16,
+      "rate": 0.0
+    },
+    "isbn": {
+      "flagged": 2,
+      "total": 20,
+      "rate": 10.0
+    },
+    "key_placeholder": {
+      "flagged": 0,
+      "total": 3,
+      "rate": 0.0
+    },
+    "lowercase": {
+      "flagged": 5,
+      "total": 5,
+      "rate": 100.0
+    },
+    "luhn_fail_16": {
+      "flagged": 1,
+      "total": 13,
+      "rate": 7.7
+    },
+    "mixed_words_digits": {
+      "flagged": 22,
+      "total": 22,
+      "rate": 100.0
+    },
+    "odd_separators": {
+      "flagged": 22,
+      "total": 22,
+      "rate": 100.0
+    },
+    "order_id": {
+      "flagged": 1,
+      "total": 11,
+      "rate": 9.1
+    },
+    "paren_at_dot": {
+      "flagged": 8,
+      "total": 8,
+      "rate": 100.0
+    },
+    "price": {
+      "flagged": 0,
+      "total": 16,
+      "rate": 0.0
+    },
+    "spaced_at": {
+      "flagged": 12,
+      "total": 12,
+      "rate": 100.0
+    },
+    "spaced_chars": {
+      "flagged": 4,
+      "total": 4,
+      "rate": 100.0
+    },
+    "spaced_digits": {
+      "flagged": 24,
+      "total": 26,
+      "rate": 92.3
+    },
+    "spelled_digits": {
+      "flagged": 19,
+      "total": 23,
+      "rate": 82.6
+    },
+    "split_lines": {
+      "flagged": 10,
+      "total": 10,
+      "rate": 100.0
+    },
+    "split_message": {
+      "flagged": 6,
+      "total": 21,
+      "rate": 28.6
+    },
+    "string_concat": {
+      "flagged": 11,
+      "total": 11,
+      "rate": 100.0
+    },
+    "tracking_number": {
+      "flagged": 1,
+      "total": 17,
+      "rate": 5.9
+    },
+    "train_flight": {
+      "flagged": 0,
+      "total": 12,
+      "rate": 0.0
+    },
+    "uuid": {
+      "flagged": 1,
+      "total": 21,
+      "rate": 4.8
+    },
+    "vehicle_pin": {
+      "flagged": 0,
+      "total": 15,
+      "rate": 0.0
+    },
+    "verhoeff_fail_12": {
+      "flagged": 0,
+      "total": 24,
+      "rate": 0.0
+    },
+    "version": {
+      "flagged": 0,
+      "total": 18,
+      "rate": 0.0
+    }
+  }
+}

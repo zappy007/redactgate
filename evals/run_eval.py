@@ -27,12 +27,41 @@ from firewall.policy import Action
 from firewall.scan import parse_regions
 
 DATASET = Path(__file__).parent / "dataset.jsonl"
+REFS = Path(__file__).parent / "refs.jsonl"
 DEFAULT_OUT = Path("results") / "baseline_regex.json"
 
 
 def load_dataset(path: Path) -> list[dict]:
     with path.open(encoding="utf-8") as f:
         return [json.loads(line) for line in f]
+
+
+def load_refs(path: Path = REFS) -> list[dict]:
+    if not path.exists():
+        raise SystemExit(f"{path} not found. Run: python -m evals.generate_refs")
+    return load_dataset(path)
+
+
+def build_detector(embedder_name: str, threshold: float):
+    from firewall.embedder import FastEmbedder, HashingEmbedder
+    from firewall.semantic import MemoryIndex, SemanticDetector
+
+    embedder = HashingEmbedder() if embedder_name == "hash" else FastEmbedder()
+    return SemanticDetector(embedder, MemoryIndex.build(embedder, load_refs()), threshold)
+
+
+def sweep(rows, detector, regions, normalise):
+    """Detection and false-positive rate at many thresholds. Use the MAIN set to choose a threshold, never held-out."""
+    from firewall.semantic import findings_from
+
+    base = [check(r["text"], regions=regions, normalise=normalise).action is not Action.ALLOW for r in rows]
+    scored = [detector.score(r["text"]) if not b else [] for r, b in zip(rows, base)]  # flagged rows need no semantic check
+    print("\nthreshold   detection   false-positive   (sensitive flagged / benign flagged)")
+    for t in (0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95):
+        flagged = [b or bool(findings_from(r["text"], sc, t)) for r, b, sc in zip(rows, base, scored)]
+        m = compute_metrics(rows, flagged)
+        print(f"  {t:.2f}      {m['detection_rate']:5.1f}%      {m['false_positive_rate']:5.1f}%"
+              f"          ({m['counts']['caught']} / {m['counts']['false_alarms']})")
 
 
 def rate(hits: int, total: int) -> float:
@@ -145,18 +174,26 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=None, help="default depends on the mode")
     parser.add_argument("--no-normalise", action="store_true", help="old regex-only behaviour (the baseline)")
     parser.add_argument("--examples", type=int, default=0)
+    parser.add_argument("--semantic", action="store_true", help="add the semantic (embedding) layer")
+    parser.add_argument("--embedder", choices=["fast", "hash"], default="fast")
+    parser.add_argument("--threshold", type=float, default=0.80)
+    parser.add_argument("--sweep", action="store_true", help="print detection/false-positive rate for many thresholds")
     parser.add_argument("--dataset", type=Path, default=DATASET, help="e.g. evals/heldout.jsonl")
     args = parser.parse_args()
     dataset = args.dataset
     normalise = not args.no_normalise
-    out = args.out or (Path("results") / ("baseline_regex.json" if not normalise else "regex_normalised.json"))
 
     if not dataset.exists():
         raise SystemExit(f"{dataset} not found. Run: python -m evals.generate_dataset (or generate_heldout)")
 
     regions = parse_regions(args.regions)
     rows = load_dataset(dataset)
-    results = [check(row["text"], regions=regions, normalise=normalise) for row in rows]
+    detector = build_detector(args.embedder, args.threshold) if args.semantic or args.sweep else None
+    out = args.out or (Path("results") / ("baseline_regex.json" if not normalise else "regex_semantic.json" if detector else "regex_normalised.json"))
+    if args.sweep:
+        sweep(rows, detector, regions, normalise)
+        return
+    results = [check(row["text"], regions=regions, normalise=normalise, semantic=detector) for row in rows]
     flagged = [r.action is not Action.ALLOW for r in results]
     leaks = [prompt_leak(row.get("values", []), r.safe_text) if row["label"] == "sensitive" else None
              for row, r in zip(rows, results)]
@@ -168,7 +205,8 @@ def main() -> None:
 
     result = {
         "run": {
-            "detector": "regex+normalise" if normalise else "regex",
+            "detector": ("regex+normalise" if normalise else "regex") + ("+semantic" if detector else ""),
+            "semantic": {"embedder": args.embedder, "threshold": args.threshold} if detector else None,
             "dataset_file": dataset.name,
             "timestamp_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "git_commit": git_commit(),

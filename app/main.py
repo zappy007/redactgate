@@ -1,4 +1,5 @@
 import logging
+import os
 import time
 import uuid
 from functools import lru_cache
@@ -46,6 +47,33 @@ def get_llm() -> LLMClient:
         raise HTTPException(status_code=503, detail="LLM is not configured (GROQ_API_KEY missing)")
 
 
+@lru_cache
+def _semantic():
+    """Build the semantic layer once. Off unless SEMANTIC=1. If it cannot start, the app runs without it."""
+    if os.environ.get("SEMANTIC") != "1":
+        return None
+    try:
+        from firewall.embedder import FastEmbedder
+        from firewall.semantic import MemoryIndex, PgVectorIndex, SemanticDetector
+
+        embedder = FastEmbedder()
+        dsn = os.environ.get("DATABASE_URL")
+        if dsn:
+            pg = PgVectorIndex(dsn)
+            index = pg if os.environ.get("SEMANTIC_BACKEND") == "pg" else pg.to_memory()
+        else:
+            from evals.run_eval import load_refs
+            index = MemoryIndex.build(embedder, load_refs())
+        return SemanticDetector(embedder, index, float(os.environ.get("SEMANTIC_THRESHOLD", "0.80")))
+    except Exception as exc:
+        logger.error("semantic layer unavailable: %s", type(exc).__name__)
+        return None
+
+
+def get_semantic():
+    return _semantic()
+
+
 class CheckResponse(BaseModel):
     action: Action          # allow / redact / block
     kinds: list[str]        # kinds found, never the values
@@ -56,10 +84,10 @@ class CheckResponse(BaseModel):
 
 
 @app.post("/v1/check", response_model=CheckResponse)
-def check_only(request: ChatRequest) -> CheckResponse:
+def check_only(request: ChatRequest, semantic=Depends(get_semantic)) -> CheckResponse:
     """Dry run: scan a draft message WITHOUT calling the LLM, so a UI can warn before sending."""
     start = time.perf_counter()
-    result = check(request.prompt)
+    result = check(request.prompt, semantic=semantic)
     firewall_ms = round((time.perf_counter() - start) * 1000, 3)
     kinds = [str(k) for k in result.kinds]
     if result.action is Action.BLOCK:
@@ -89,7 +117,8 @@ def health() -> dict[str, str]:
 
 @app.post("/v1/chat", response_model=ChatResponse)
 def chat(request: ChatRequest, http: Request, llm: LLMClient = Depends(get_llm),
-         audit: AuditLog = Depends(get_audit), store: Store = Depends(get_store)):
+         audit: AuditLog = Depends(get_audit), store: Store = Depends(get_store),
+         semantic=Depends(get_semantic)):
     request_id = uuid.uuid4().hex
     headers = {"x-request-id": request_id}
 
@@ -103,7 +132,7 @@ def chat(request: ChatRequest, http: Request, llm: LLMClient = Depends(get_llm),
                             content={"detail": "Too many requests. Please slow down and try again shortly."})
 
     start = time.perf_counter()
-    result = check(request.prompt)
+    result = check(request.prompt, semantic=semantic)
     firewall_ms = round((time.perf_counter() - start) * 1000, 3)
     kinds = [str(k) for k in result.kinds]
 
