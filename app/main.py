@@ -4,13 +4,14 @@ import uuid
 from functools import lru_cache
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.background import BackgroundTask
 from pydantic import BaseModel, Field
 
 from app.audit import AuditLog, AuditRecord, get_audit
-from app.llm import GroqClient, LLMClient, LLMError
+from app.llm import DEFAULT_MODEL, GroqClient, LLMClient, LLMError
+from app.store import Store, cache_key, get_store
 from firewall.pipeline import check
 from firewall.policy import Action
 
@@ -30,6 +31,7 @@ class ChatResponse(BaseModel):
     kinds: list[str]    # kinds of sensitive data found, never the values
     reply: str          # the LLM's answer
     firewall_ms: float  # time spent inside the firewall only (not the LLM)
+    cached: bool = False  # True when the reply came from the Redis cache
 
 
 @lru_cache
@@ -86,21 +88,30 @@ def health() -> dict[str, str]:
 
 
 @app.post("/v1/chat", response_model=ChatResponse)
-def chat(request: ChatRequest, llm: LLMClient = Depends(get_llm),
-         audit: AuditLog = Depends(get_audit)):
+def chat(request: ChatRequest, http: Request, llm: LLMClient = Depends(get_llm),
+         audit: AuditLog = Depends(get_audit), store: Store = Depends(get_store)):
     request_id = uuid.uuid4().hex
+    headers = {"x-request-id": request_id}
+
+    # 1. Rate limit first: it is the cheapest way to turn away abuse.
+    client_id = http.client.host if http.client else "unknown"
+    limit = store.allow(client_id)
+    if not limit.allowed:
+        rec = AuditRecord(request_id, "rate_limited", [], len(request.prompt), 0.0, None, 429)
+        return JSONResponse(status_code=429, headers={**headers, "retry-after": str(limit.retry_after)},
+                            background=BackgroundTask(audit.record, rec),
+                            content={"detail": "Too many requests. Please slow down and try again shortly."})
+
     start = time.perf_counter()
     result = check(request.prompt)
     firewall_ms = round((time.perf_counter() - start) * 1000, 3)
     kinds = [str(k) for k in result.kinds]
 
-    def log_task(status_code: int, llm_ms: float | None) -> BackgroundTask:
+    def log_task(status_code: int, llm_ms: float | None, cache_hit: bool = False) -> BackgroundTask:
         """Audit write runs AFTER the response is sent, so it never slows the user down."""
         rec = AuditRecord(request_id, str(result.action), kinds, len(request.prompt),
-                          firewall_ms, llm_ms, status_code)
+                          firewall_ms, llm_ms, status_code, cache_hit)
         return BackgroundTask(audit.record, rec)
-
-    headers = {"x-request-id": request_id}
 
     if result.action is Action.BLOCK:
         return JSONResponse(
@@ -115,6 +126,15 @@ def chat(request: ChatRequest, llm: LLMClient = Depends(get_llm),
             }},
         )
 
+    # 2. Cache: the same redacted prompt gets the same stored reply, saving time and Groq quota.
+    key = cache_key(getattr(llm, "model", DEFAULT_MODEL), result.safe_text)
+    cached_reply = store.cache_get(key)
+    if cached_reply is not None:
+        body = ChatResponse(action=result.action, kinds=kinds, reply=cached_reply,
+                            firewall_ms=firewall_ms, cached=True)
+        return JSONResponse(content=body.model_dump(mode="json"), headers=headers,
+                            background=log_task(200, None, cache_hit=True))
+
     llm_start = time.perf_counter()
     try:
         reply = llm.complete(result.safe_text)
@@ -128,6 +148,7 @@ def chat(request: ChatRequest, llm: LLMClient = Depends(get_llm),
             content={"detail": "The LLM provider returned an error. Try again later."},
         )
     llm_ms = round((time.perf_counter() - llm_start) * 1000, 3)
+    store.cache_set(key, reply)
 
     body = ChatResponse(action=result.action, kinds=kinds, reply=reply, firewall_ms=firewall_ms)
     return JSONResponse(content=body.model_dump(mode="json"), headers=headers,

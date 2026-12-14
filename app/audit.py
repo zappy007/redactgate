@@ -27,26 +27,29 @@ CREATE TABLE IF NOT EXISTS audit_log (
     prompt_chars integer NOT NULL,
     firewall_ms  real NOT NULL,
     llm_ms       real,
-    status_code  integer NOT NULL
+    status_code  integer NOT NULL,
+    cache_hit    boolean NOT NULL DEFAULT false
 );
+ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS cache_hit boolean NOT NULL DEFAULT false;
 CREATE INDEX IF NOT EXISTS audit_log_created_at_idx ON audit_log (created_at);
 """
 
 INSERT = """
-INSERT INTO audit_log (request_id, action, kinds, prompt_chars, firewall_ms, llm_ms, status_code)
-VALUES (%s, %s, %s, %s, %s, %s, %s)
+INSERT INTO audit_log (request_id, action, kinds, prompt_chars, firewall_ms, llm_ms, status_code, cache_hit)
+VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
 """
 
 
 @dataclass(frozen=True)
 class AuditRecord:
     request_id: str
-    action: str            # "allow" / "redact" / "block"
+    action: str            # "allow" / "redact" / "block" / "rate_limited"
     kinds: list[str]       # kinds only, never values
     prompt_chars: int      # length only, never the text
     firewall_ms: float
     llm_ms: float | None   # None when the LLM was never called
     status_code: int
+    cache_hit: bool = False
 
 
 class AuditLog(Protocol):
@@ -77,7 +80,7 @@ class PostgresAudit:
 
             with psycopg.connect(self.dsn, connect_timeout=5) as conn:
                 conn.execute(INSERT, (rec.request_id, rec.action, rec.kinds, rec.prompt_chars,
-                                      rec.firewall_ms, rec.llm_ms, rec.status_code))
+                                      rec.firewall_ms, rec.llm_ms, rec.status_code, rec.cache_hit))
         except Exception as exc:
             # Only the error TYPE is logged: the message could contain the connection string.
             logger.error("audit write failed: %s", type(exc).__name__)
