@@ -2,9 +2,10 @@ import logging
 import time
 import uuid
 from functools import lru_cache
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from starlette.background import BackgroundTask
 from pydantic import BaseModel, Field
 
@@ -41,6 +42,41 @@ def get_llm() -> LLMClient:
         return _groq_client()
     except LLMError:
         raise HTTPException(status_code=503, detail="LLM is not configured (GROQ_API_KEY missing)")
+
+
+class CheckResponse(BaseModel):
+    action: Action          # allow / redact / block
+    kinds: list[str]        # kinds found, never the values
+    preview: str | None     # the text that WOULD be sent (only when redacting)
+    can_send: bool          # False when blocked: the user must edit the message
+    message: str            # a short sentence the UI can show
+    firewall_ms: float
+
+
+@app.post("/v1/check", response_model=CheckResponse)
+def check_only(request: ChatRequest) -> CheckResponse:
+    """Dry run: scan a draft message WITHOUT calling the LLM, so a UI can warn before sending."""
+    start = time.perf_counter()
+    result = check(request.prompt)
+    firewall_ms = round((time.perf_counter() - start) * 1000, 3)
+    kinds = [str(k) for k in result.kinds]
+    if result.action is Action.BLOCK:
+        message = "This message contains a secret (such as an API key). Remove it before sending."
+    elif result.action is Action.REDACT:
+        message = "This message contains personal data. It can be sent with those parts hidden."
+    else:
+        message = "Nothing sensitive found."
+    preview = result.safe_text if result.action is Action.REDACT else None
+    return CheckResponse(action=result.action, kinds=kinds, preview=preview,
+                         can_send=result.action is not Action.BLOCK, message=message, firewall_ms=firewall_ms)
+
+
+STATIC_DIR = Path(__file__).parent / "static"
+
+
+@app.get("/", include_in_schema=False)
+def chat_page() -> FileResponse:
+    return FileResponse(STATIC_DIR / "index.html")
 
 
 @app.get("/health")
