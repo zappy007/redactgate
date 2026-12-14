@@ -14,12 +14,12 @@ class CheckResult:
     safe_text: str | None  # what may be sent to the LLM; None when blocked
 
 
-def check(text: str, regions: Iterable[str] | None = None) -> CheckResult:
+def check(text: str, regions: Iterable[str] | None = None, normalise: bool = True) -> CheckResult:
     """The whole firewall in one call: scan -> decide -> redact.
 
     Both the REST API and (later) the gRPC server call this function.
     """
-    findings = scan(text, regions=regions)
+    findings = scan(text, regions=regions, normalise=normalise)
     decision = decide(findings)
     if decision.action is Action.BLOCK:
         safe_text = None

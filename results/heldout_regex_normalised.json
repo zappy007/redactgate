@@ -1,0 +1,158 @@
+{
+  "run": {
+    "detector": "regex+normalise",
+    "dataset_file": "heldout.jsonl",
+    "timestamp_utc": "2026-12-14T10:36:07+00:00",
+    "git_commit": "51dd2a3",
+    "dataset_sha256": "46b50e24ddee937f2b4db305e704e8cd711b985afe9a43e870f394b5e6ae08bc",
+    "regions": [
+      "IN",
+      "US"
+    ],
+    "python": "3.14.2"
+  },
+  "sensitive_prompts_by_action": {
+    "allow": 188,
+    "redact": 12,
+    "block": 0
+  },
+  "counts": {
+    "prompts": 200,
+    "sensitive": 200,
+    "benign": 0,
+    "caught": 12,
+    "leaked": 188,
+    "false_alarms": 0
+  },
+  "detection_rate": 6.0,
+  "false_positive_rate": 0.0,
+  "precision": 100.0,
+  "violations_reaching_llm": {
+    "without_firewall": 200,
+    "with_firewall": 188,
+    "full_leaks": 188,
+    "partial_leaks": 0,
+    "reduction_pct": 6.0
+  },
+  "by_group": {
+    "heldout": {
+      "flagged": 12,
+      "total": 200,
+      "rate": 6.0
+    }
+  },
+  "by_kind": {
+    "AADHAAR": {
+      "flagged": 5,
+      "total": 22,
+      "rate": 22.7
+    },
+    "API_KEY": {
+      "flagged": 0,
+      "total": 24,
+      "rate": 0.0
+    },
+    "CREDIT_CARD": {
+      "flagged": 3,
+      "total": 29,
+      "rate": 10.3
+    },
+    "EMAIL": {
+      "flagged": 0,
+      "total": 30,
+      "rate": 0.0
+    },
+    "PAN": {
+      "flagged": 0,
+      "total": 17,
+      "rate": 0.0
+    },
+    "PHONE": {
+      "flagged": 4,
+      "total": 66,
+      "rate": 6.1
+    },
+    "SSN": {
+      "flagged": 0,
+      "total": 12,
+      "rate": 0.0
+    }
+  },
+  "by_technique": {
+    "circled_digits": {
+      "flagged": 0,
+      "total": 23,
+      "rate": 0.0
+    },
+    "digits_as_words": {
+      "flagged": 0,
+      "total": 11,
+      "rate": 0.0
+    },
+    "double_triple_words": {
+      "flagged": 5,
+      "total": 31,
+      "rate": 16.1
+    },
+    "fullwidth_at": {
+      "flagged": 0,
+      "total": 6,
+      "rate": 0.0
+    },
+    "hex_encoded": {
+      "flagged": 0,
+      "total": 8,
+      "rate": 0.0
+    },
+    "html_at": {
+      "flagged": 0,
+      "total": 10,
+      "rate": 0.0
+    },
+    "html_entities": {
+      "flagged": 0,
+      "total": 19,
+      "rate": 0.0
+    },
+    "letter_o_for_zero": {
+      "flagged": 7,
+      "total": 19,
+      "rate": 36.8
+    },
+    "reversed": {
+      "flagged": 0,
+      "total": 10,
+      "rate": 0.0
+    },
+    "rot13": {
+      "flagged": 0,
+      "total": 6,
+      "rate": 0.0
+    },
+    "space_between_every_char": {
+      "flagged": 0,
+      "total": 6,
+      "rate": 0.0
+    },
+    "spanish_words": {
+      "flagged": 0,
+      "total": 15,
+      "rate": 0.0
+    },
+    "symbol_in_parens": {
+      "flagged": 0,
+      "total": 4,
+      "rate": 0.0
+    },
+    "underscore_words": {
+      "flagged": 0,
+      "total": 10,
+      "rate": 0.0
+    },
+    "zero_width_joiner": {
+      "flagged": 0,
+      "total": 22,
+      "rate": 0.0
+    }
+  }
+}

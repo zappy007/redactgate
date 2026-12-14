@@ -142,16 +142,21 @@ def print_examples(rows, flagged, n):
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate the firewall on the labelled dataset.")
     parser.add_argument("--regions", default="IN,US")
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--out", type=Path, default=None, help="default depends on the mode")
+    parser.add_argument("--no-normalise", action="store_true", help="old regex-only behaviour (the baseline)")
     parser.add_argument("--examples", type=int, default=0)
+    parser.add_argument("--dataset", type=Path, default=DATASET, help="e.g. evals/heldout.jsonl")
     args = parser.parse_args()
+    dataset = args.dataset
+    normalise = not args.no_normalise
+    out = args.out or (Path("results") / ("baseline_regex.json" if not normalise else "regex_normalised.json"))
 
-    if not DATASET.exists():
-        raise SystemExit("evals/dataset.jsonl not found. Run: python -m evals.generate_dataset")
+    if not dataset.exists():
+        raise SystemExit(f"{dataset} not found. Run: python -m evals.generate_dataset (or generate_heldout)")
 
     regions = parse_regions(args.regions)
-    rows = load_dataset(DATASET)
-    results = [check(row["text"], regions=regions) for row in rows]
+    rows = load_dataset(dataset)
+    results = [check(row["text"], regions=regions, normalise=normalise) for row in rows]
     flagged = [r.action is not Action.ALLOW for r in results]
     leaks = [prompt_leak(row.get("values", []), r.safe_text) if row["label"] == "sensitive" else None
              for row, r in zip(rows, results)]
@@ -163,18 +168,19 @@ def main() -> None:
 
     result = {
         "run": {
-            "detector": "regex",
+            "detector": "regex+normalise" if normalise else "regex",
+            "dataset_file": dataset.name,
             "timestamp_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "git_commit": git_commit(),
-            "dataset_sha256": hashlib.sha256(DATASET.read_bytes()).hexdigest(),
+            "dataset_sha256": hashlib.sha256(dataset.read_bytes()).hexdigest(),
             "regions": sorted(regions),
             "python": platform.python_version(),
         },
         **metrics,
     }
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
-    print(f"\nSaved {args.out}")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    print(f"\nSaved {out}")
 
 
 if __name__ == "__main__":

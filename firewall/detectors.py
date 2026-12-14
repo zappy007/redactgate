@@ -174,3 +174,24 @@ def find_ssns(text: str) -> list[Finding]:
         if ssn_valid(area, group, serial):
             findings.append(Finding(Kind.SSN, m.start(), m.end(), m.group()))
     return findings
+
+
+# --------------------------------------------------------------------------- keys hidden in base64
+BASE64_RE = re.compile(r"(?<![A-Za-z0-9+/=])[A-Za-z0-9+/]{24,}={0,2}(?![A-Za-z0-9+/=])")
+
+
+def find_base64_keys(text: str) -> list[Finding]:
+    """A key that was base64-encoded: decode each long base64-looking piece and look for a key inside."""
+    import base64
+    import binascii
+
+    found = []
+    for m in BASE64_RE.finditer(text):
+        token = m.group(0)
+        try:
+            decoded = base64.b64decode(token + "=" * (-len(token) % 4), validate=True).decode("ascii")
+        except (binascii.Error, ValueError, UnicodeDecodeError):
+            continue
+        if find_api_keys(decoded):
+            found.append(Finding(Kind.API_KEY, m.start(), m.end(), token))
+    return found
