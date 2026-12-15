@@ -1,4 +1,5 @@
 import os
+import time
 from typing import Protocol
 
 DEFAULT_MODEL = "openai/gpt-oss-20b"  # check current IDs with the Groq /models endpoint
@@ -37,3 +38,21 @@ class GroqClient:
             # Only the error TYPE is kept: the message could echo request details.
             raise LLMError(f"Groq request failed: {type(exc).__name__}") from exc
         return response.choices[0].message.content or ""
+
+
+class FakeLLM:
+    """A stand-in model for LOAD TESTS (LLM_BACKEND=fake). It never leaves the machine and costs nothing.
+
+    Load tests must not call Groq: they would burn the free quota and measure Groq, not RedactGate.
+    FAKE_LLM_DELAY_MS adds a pretend model delay (default 0 = measure the stack alone).
+    """
+
+    model = "fake"
+
+    def __init__(self, delay_ms: float | None = None):
+        self.delay_ms = float(os.environ.get("FAKE_LLM_DELAY_MS", "0")) if delay_ms is None else delay_ms
+
+    def complete(self, prompt: str) -> str:
+        if self.delay_ms:
+            time.sleep(self.delay_ms / 1000)
+        return f"[fake LLM] received {len(prompt)} characters"

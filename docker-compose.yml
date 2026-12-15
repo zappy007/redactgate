@@ -1,0 +1,72 @@
+# RedactGate stack: Nginx -> two identical app replicas -> Redis.
+#   docker compose up -d --build --wait        start everything
+#   scripts/rolling_update.sh v2               replace the replicas one at a time (no downtime)
+# Secrets (DATABASE_URL, GROQ_API_KEY) are passed through from your shell. They are never written in this file.
+
+x-app: &app
+  image: redactgate:local
+  restart: "no"
+  stop_grace_period: 30s
+  depends_on:
+    redis:
+      condition: service_healthy
+  environment:
+    LLM_BACKEND: ${LLM_BACKEND:-groq}            # "fake" = no Groq calls (load tests)
+    GROQ_API_KEY:                                 # no value here: copied from your shell if it is set
+    DATABASE_URL:                                 # same: Neon, used for the audit log and the semantic vectors
+    SEMANTIC: ${SEMANTIC:-1}
+    REQUIRE_SEMANTIC: ${SEMANTIC:-1}              # refuse to start without the semantic layer when it is wanted
+    AUDIT: ${AUDIT:-on}                           # "off" = do not write an audit row per request (load tests)
+    REDIS_URL: redis://redis:6379/0
+    RATE_LIMIT_PER_MIN: ${RATE_LIMIT_PER_MIN:-30}
+    CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-3600}
+    TRUSTED_PROXIES: 172.30.0.20                  # only Nginx may tell us the real client address
+    APP_VERSION: ${APP_VERSION:-v1}
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3)"]
+    interval: 3s
+    timeout: 4s
+    retries: 3
+    start_period: 120s                            # time allowed for loading the model
+
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]   # a cache and counters: nothing to keep
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    networks:
+      rg: {ipv4_address: 172.30.0.10}
+
+  app1:
+    <<: *app
+    build: .
+    networks:
+      rg: {ipv4_address: 172.30.0.11}
+
+  app2:
+    <<: *app
+    networks:
+      rg: {ipv4_address: 172.30.0.12}
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      app1: {condition: service_healthy}
+      app2: {condition: service_healthy}
+    networks:
+      rg: {ipv4_address: 172.30.0.20}
+
+# Fixed addresses: Nginx only looks up names when it starts, so a replica that is re-created must keep its address.
+networks:
+  rg:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24

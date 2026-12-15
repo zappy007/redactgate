@@ -1,0 +1,14 @@
+.git
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.env
+tests
+results
+evals
+docs
+*.md
+*.zip
+# the eval files contain key-shaped test strings; they never belong in an image
+**/*.jsonl

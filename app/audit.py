@@ -95,6 +95,8 @@ class PostgresAudit:
 @lru_cache
 def _audit() -> AuditLog:
     dsn = os.environ.get("DATABASE_URL")
+    if os.environ.get("AUDIT") == "off":  # load tests: do not write a Neon row for every request
+        return NullAudit()
     return PostgresAudit(dsn) if dsn else NullAudit()
 
 

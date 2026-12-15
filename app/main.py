@@ -1,17 +1,20 @@
+import ipaddress
 import logging
 import os
 import time
 import uuid
+from contextlib import asynccontextmanager
 from functools import lru_cache
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.background import BackgroundTask
 from pydantic import BaseModel, Field
 
 from app.audit import AuditLog, AuditRecord, get_audit
-from app.llm import DEFAULT_MODEL, GroqClient, LLMClient, LLMError
+from app.llm import DEFAULT_MODEL, FakeLLM, GroqClient, LLMClient, LLMError
 from app.store import Store, cache_key, get_store
 from firewall.pipeline import check
 from firewall.policy import Action
@@ -20,7 +23,65 @@ logger = logging.getLogger("redactgate")
 
 MAX_PROMPT_CHARS = 8000  # limits cost and protects the regexes from giant inputs
 
-app = FastAPI(title="RedactGate", version="0.2.0")
+APP_VERSION = os.environ.get("APP_VERSION", "dev")  # set per container; shows which version served a request
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Start-up: load the embedding model BEFORE the server opens its port.
+
+    A replica that is still loading refuses connections, so Nginx sends traffic to the other replica.
+    """
+    app.state.ready = False
+    if os.environ.get("LLM_BACKEND") == "fake":
+        logger.warning("LLM_BACKEND=fake: replies are fake (load-test mode)")
+    semantic = await run_in_threadpool(_semantic)
+    if os.environ.get("REQUIRE_SEMANTIC") == "1" and semantic is None:
+        # Better to fail the start-up than to serve with a weaker firewall: the rolling update then stops,
+        # and the old replica keeps running.
+        raise RuntimeError("REQUIRE_SEMANTIC=1 but the semantic layer could not start")
+    app.state.ready = True
+    yield
+
+
+app = FastAPI(title="RedactGate", version="0.3.0", lifespan=lifespan)
+
+
+class VersionHeader:
+    """Adds x-app-version to every response. A plain ASGI wrapper, so audit background tasks are untouched."""
+
+    def __init__(self, inner):
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.inner(scope, receive, send)
+
+        async def send_with_version(message):
+            if message["type"] == "http.response.start":
+                message["headers"] = [*message.get("headers", []), (b"x-app-version", APP_VERSION.encode())]
+            await send(message)
+
+        await self.inner(scope, receive, send_with_version)
+
+
+app.add_middleware(VersionHeader)
+
+
+def client_ip(http: Request) -> str:
+    """Who is calling? Behind Nginx every connection comes from the proxy, so the real address is in
+    X-Forwarded-For. It is only believed when the connection really comes from a proxy listed in
+    TRUSTED_PROXIES: otherwise anyone could fake the header to dodge the rate limit.
+    """
+    peer = http.client.host if http.client else "unknown"
+    trusted = {p.strip() for p in os.environ.get("TRUSTED_PROXIES", "").split(",") if p.strip()}
+    if peer in trusted:
+        forwarded = http.headers.get("x-forwarded-for", "").split(",")[-1].strip()  # the proxy's own entry
+        try:
+            return str(ipaddress.ip_address(forwarded))
+        except ValueError:
+            pass
+    return peer
 
 
 class ChatRequest(BaseModel):
@@ -40,7 +101,14 @@ def _groq_client() -> GroqClient:
     return GroqClient()  # created once, then reused for every request
 
 
+@lru_cache
+def _fake_llm() -> FakeLLM:
+    return FakeLLM()
+
+
 def get_llm() -> LLMClient:
+    if os.environ.get("LLM_BACKEND") == "fake":
+        return _fake_llm()
     try:
         return _groq_client()
     except LLMError:
@@ -111,8 +179,17 @@ def chat_page() -> FileResponse:
 
 @app.get("/health")
 def health() -> dict[str, str]:
-    """Liveness check used by tests, Nginx and the rolling-update script."""
+    """Liveness: the process is up."""
     return {"status": "ok"}
+
+
+@app.get("/ready")
+def ready() -> JSONResponse:
+    """Readiness: the start-up work (model load) is finished, so this replica may receive traffic.
+    Used by the Docker health check and the rolling-update script."""
+    if getattr(app.state, "ready", False):
+        return JSONResponse({"status": "ready", "version": APP_VERSION})
+    return JSONResponse({"status": "starting", "version": APP_VERSION}, status_code=503)
 
 
 @app.post("/v1/chat", response_model=ChatResponse)
@@ -123,8 +200,7 @@ def chat(request: ChatRequest, http: Request, llm: LLMClient = Depends(get_llm),
     headers = {"x-request-id": request_id}
 
     # 1. Rate limit first: it is the cheapest way to turn away abuse.
-    client_id = http.client.host if http.client else "unknown"
-    limit = store.allow(client_id)
+    limit = store.allow(client_ip(http))
     if not limit.allowed:
         rec = AuditRecord(request_id, "rate_limited", [], len(request.prompt), 0.0, None, 429)
         return JSONResponse(status_code=429, headers={**headers, "retry-after": str(limit.retry_after)},
