@@ -1,0 +1,142 @@
+{
+  "what": "time inside check() only: no HTTP, no LLM call",
+  "git_commit": "c60242d",
+  "uncommitted_changes": true,
+  "dataset": "dataset.jsonl",
+  "prompts_in_mix": 1000,
+  "embedder": "fast",
+  "threshold": 0.8,
+  "warmup_calls": 200,
+  "hardware": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cores": 2,
+    "ram_gb": 7.8,
+    "python": "3.14.2",
+    "os": "Linux-6.8.0-1070-azure-x86_64-with-glibc2.39"
+  },
+  "peak_memory_mb": 732.4,
+  "results": [
+    {
+      "config": "regex",
+      "calls_per_run": 5000,
+      "repeats": 3,
+      "startup_s": 0.0,
+      "median_of_runs": {
+        "mean_ms": 0.0403,
+        "p50_ms": 0.0344,
+        "p95_ms": 0.0693,
+        "p99_ms": 0.0884,
+        "calls_per_sec": 24835
+      },
+      "p95_of_each_run": [
+        0.0718,
+        0.0693,
+        0.0599
+      ]
+    },
+    {
+      "config": "+normalise",
+      "calls_per_run": 5000,
+      "repeats": 3,
+      "startup_s": 0.0,
+      "median_of_runs": {
+        "mean_ms": 0.1282,
+        "p50_ms": 0.1169,
+        "p95_ms": 0.2133,
+        "p99_ms": 0.303,
+        "calls_per_sec": 7800
+      },
+      "p95_of_each_run": [
+        0.2133,
+        0.2183,
+        0.1791
+      ]
+    },
+    {
+      "config": "+semantic",
+      "calls_per_run": 5000,
+      "repeats": 3,
+      "startup_s": 50.3,
+      "median_of_runs": {
+        "mean_ms": 8.1332,
+        "p50_ms": 0.3318,
+        "p95_ms": 38.9952,
+        "p99_ms": 51.488,
+        "calls_per_sec": 123
+      },
+      "p95_of_each_run": [
+        38.9952,
+        40.4323,
+        38.9661
+      ],
+      "share_using_embedder": 0.268,
+      "embedder_path": {
+        "calls": 1340,
+        "mean_ms": 29.1485,
+        "p50_ms": 27.0261,
+        "p95_ms": 49.6983,
+        "p99_ms": 65.0461,
+        "max_ms": 88.1458,
+        "calls_per_sec": 34
+      },
+      "fast_path": {
+        "calls": 3660,
+        "mean_ms": 0.4245,
+        "p50_ms": 0.2833,
+        "p95_ms": 2.1825,
+        "p99_ms": 2.4537,
+        "max_ms": 10.4032,
+        "calls_per_sec": 2356
+      },
+      "by_group_p95_ms": {
+        "hard_negative": 49.6783,
+        "normal": 2.1353,
+        "obfuscated": 30.3343,
+        "plain": 2.2048
+      }
+    },
+    {
+      "config": "+semantic (pg)",
+      "calls_per_run": 1000,
+      "repeats": 3,
+      "startup_s": 38.69,
+      "median_of_runs": {
+        "mean_ms": 133.6698,
+        "p50_ms": 0.2818,
+        "p95_ms": 517.8591,
+        "p99_ms": 533.5744,
+        "calls_per_sec": 7
+      },
+      "p95_of_each_run": [
+        519.1038,
+        517.3031,
+        517.8591
+      ],
+      "share_using_embedder": 0.268,
+      "embedder_path": {
+        "calls": 268,
+        "mean_ms": 497.6114,
+        "p50_ms": 480.9795,
+        "p95_ms": 536.3213,
+        "p99_ms": 981.2401,
+        "max_ms": 986.198,
+        "calls_per_sec": 2
+      },
+      "fast_path": {
+        "calls": 732,
+        "mean_ms": 0.2468,
+        "p50_ms": 0.2264,
+        "p95_ms": 0.4253,
+        "p99_ms": 0.5067,
+        "max_ms": 1.9042,
+        "calls_per_sec": 4052
+      },
+      "by_group_p95_ms": {
+        "hard_negative": 527.4738,
+        "normal": 0.3434,
+        "obfuscated": 517.8591,
+        "plain": 0.4441
+      }
+    }
+  ]
+}
