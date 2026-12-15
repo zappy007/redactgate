@@ -125,8 +125,15 @@ def main():
     ap.add_argument("--dataset", type=Path, default=DATASET)
     ap.add_argument("--pg", action="store_true", help="also time the Postgres (pgvector) backend")
     ap.add_argument("--out", type=Path, default=OUT)
+    ap.add_argument("--only", help="comma list of setups to time, e.g. 'pg' or 'regex,normalise' (default: all)")
+    ap.add_argument("--groups", help="comma list of dataset groups to use, e.g. 'normal' for ordinary harmless prompts")
     args = ap.parse_args()
     rows = load_dataset(args.dataset)
+    if args.groups:
+        wanted = set(args.groups.split(","))
+        rows = [r for r in rows if r["group"] in wanted]
+        if not rows:
+            raise SystemExit(f"no rows in groups {sorted(wanted)}")
     random.Random(0).shuffle(rows)  # the file is grouped; a fixed shuffle keeps short runs representative
 
     def semantic(backend):
@@ -147,6 +154,15 @@ def main():
             raise SystemExit("--pg needs DATABASE_URL")
         configs.append(("+semantic (pg)", semantic("pg")))
 
+    if args.only:
+        keys = {"regex": "regex", "normalise": "+normalise", "semantic": "+semantic", "pg": "+semantic (pg)"}
+        asked = [k.strip().lower() for k in args.only.split(",")]
+        unknown = [k for k in asked if k not in keys]
+        if unknown:
+            raise SystemExit(f"--only: unknown {unknown}; choose from {sorted(keys)}")
+        configs = [(n, m) for n, m in configs if n in {keys[k] for k in asked}]
+        if not configs:
+            raise SystemExit("--only matched nothing (is 'pg' chosen without --pg?)")
     results = []
     for name, make in configs:
         print(f"timing {name} ...", flush=True)

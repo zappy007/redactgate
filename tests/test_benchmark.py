@@ -28,3 +28,21 @@ def test_time_calls_skips_warmup_and_counts_embedder_use():
     assert len(out) == 4 and len(seen) == 6          # 2 warm-up + 4 timed
     assert [used for _, used in out] == [False, True, False, True]
     assert all(ms >= 0 for ms, _ in out)
+
+
+def test_only_and_groups_options(tmp_path, monkeypatch):
+    import json
+    import sys
+
+    from evals import benchmark
+
+    data = tmp_path / "d.jsonl"
+    rows = [{"text": "hello there", "group": "normal"}, {"text": "call 9876543210 now", "group": "plain"}]
+    data.write_text("\n".join(json.dumps(r) for r in rows))
+    out = tmp_path / "b.json"
+    monkeypatch.setattr(sys, "argv", ["benchmark", "--dataset", str(data), "--out", str(out), "--calls", "20",
+                                      "--warmup", "2", "--repeats", "1", "--only", "regex", "--groups", "normal"])
+    benchmark.main()
+    saved = json.loads(out.read_text())
+    assert [r["config"] for r in saved["results"]] == ["regex"]
+    assert saved["prompts_in_mix"] == 1

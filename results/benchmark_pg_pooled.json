@@ -1,0 +1,63 @@
+{
+  "what": "time inside check() only: no HTTP, no LLM call",
+  "git_commit": "c334f3a",
+  "uncommitted_changes": true,
+  "dataset": "dataset.jsonl",
+  "prompts_in_mix": 1000,
+  "embedder": "fast",
+  "threshold": 0.8,
+  "warmup_calls": 200,
+  "hardware": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cores": 2,
+    "ram_gb": 7.8,
+    "python": "3.14.2",
+    "os": "Linux-6.8.0-1070-azure-x86_64-with-glibc2.39"
+  },
+  "peak_memory_mb": 719.3,
+  "results": [
+    {
+      "config": "+semantic (pg)",
+      "calls_per_run": 1000,
+      "repeats": 3,
+      "startup_s": 39.22,
+      "median_of_runs": {
+        "mean_ms": 19.7429,
+        "p50_ms": 0.276,
+        "p95_ms": 78.2175,
+        "p99_ms": 93.685,
+        "calls_per_sec": 51
+      },
+      "p95_of_each_run": [
+        78.2175,
+        78.2089,
+        78.6453
+      ],
+      "share_using_embedder": 0.268,
+      "embedder_path": {
+        "calls": 268,
+        "mean_ms": 73.5691,
+        "p50_ms": 69.3895,
+        "p95_ms": 94.1312,
+        "p99_ms": 138.1932,
+        "max_ms": 162.4127,
+        "calls_per_sec": 14
+      },
+      "fast_path": {
+        "calls": 732,
+        "mean_ms": 0.2618,
+        "p50_ms": 0.2326,
+        "p95_ms": 0.4215,
+        "p99_ms": 0.6164,
+        "max_ms": 5.9342,
+        "calls_per_sec": 3820
+      },
+      "by_group_p95_ms": {
+        "hard_negative": 87.3528,
+        "normal": 0.3481,
+        "obfuscated": 71.4471,
+        "plain": 0.4393
+      }
+    }
+  ]
+}

@@ -147,3 +147,55 @@ def test_real_pgvector_round_trip():
         assert len(idx.to_memory().labels) == 3
     finally:
         idx.drop()
+
+
+# ------------------------------------------------------------------ pgvector connection reuse (no real database)
+class FakeConn:
+    def __init__(self, fail_first=False):
+        self.closed, self.calls, self.fail_first = False, 0, fail_first
+
+    def execute(self, sql, params):
+        import psycopg
+        self.calls += 1
+        if self.fail_first and self.calls == 1:
+            raise psycopg.OperationalError("server closed the connection")
+        return self
+
+    def fetchall(self):
+        return [("PHONE", 0.9)]
+
+    def close(self):
+        self.closed = True
+
+
+def test_pgvector_reuses_one_connection(monkeypatch):
+    import psycopg
+    opened = []
+
+    def fake_connect(dsn, **kw):
+        opened.append(kw)
+        return FakeConn()
+
+    monkeypatch.setattr(psycopg, "connect", fake_connect)
+    idx = PgVectorIndex("postgresql://x")
+    vec = np.array([1.0, 0.0], dtype=np.float32)
+    for _ in range(5):
+        assert idx.search(vec) == [("PHONE", 0.9)]
+    assert len(opened) == 1 and opened[0]["autocommit"] is True      # one login, not five
+
+
+def test_pgvector_reconnects_once_when_the_server_drops_the_connection(monkeypatch):
+    import psycopg
+    conns = [FakeConn(fail_first=True), FakeConn()]
+    monkeypatch.setattr(psycopg, "connect", lambda dsn, **kw: conns.pop(0))
+    idx = PgVectorIndex("postgresql://x")
+    assert idx.search(np.array([1.0, 0.0], dtype=np.float32)) == [("PHONE", 0.9)]
+    assert conns == []                                              # both connections were used
+
+
+def test_pgvector_gives_up_after_one_retry(monkeypatch):
+    import psycopg
+    monkeypatch.setattr(psycopg, "connect", lambda dsn, **kw: FakeConn(fail_first=True))
+    idx = PgVectorIndex("postgresql://x")
+    with pytest.raises(psycopg.OperationalError):
+        idx.search(np.array([1.0, 0.0], dtype=np.float32))

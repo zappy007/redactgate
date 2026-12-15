@@ -9,6 +9,7 @@ How it works (the "RAG" idea, in small):
 Only runs that pass a cheap "gate" are embedded, so ordinary prompts cost almost nothing.
 """
 import re
+import threading
 import unicodedata
 from dataclasses import dataclass
 from typing import Protocol
@@ -133,6 +134,8 @@ class PgVectorIndex:
         if not table.replace("_", "").isalnum():
             raise ValueError("table name must be letters, digits and underscores")
         self.dsn, self.table = dsn, table
+        self._conn = None  # one connection, opened on first search and reused (a new login to Neon costs ~0.4 s)
+        self._lock = threading.Lock()
 
     def init_schema(self, dim: int) -> None:
         import psycopg
@@ -149,13 +152,36 @@ class PgVectorIndex:
                 cur.executemany(f"INSERT INTO {self.table} (label, form, embedding) VALUES (%s, %s, %s::vector)",
                                 [(r["label"], r["form"], vector_literal(v)) for r, v in zip(refs, vectors)])
 
+    def _connection(self):
+        import psycopg
+
+        if self._conn is None or self._conn.closed:
+            self._conn = psycopg.connect(self.dsn, connect_timeout=5, autocommit=True)
+        return self._conn
+
     def search(self, vec: np.ndarray, k: int = 5) -> list[tuple[str, float]]:
         import psycopg
 
         lit = vector_literal(vec)
-        with psycopg.connect(self.dsn, connect_timeout=5) as conn:
-            rows = conn.execute(self.SEARCH.format(table=self.table), (lit, lit, k)).fetchall()
+        sql = self.SEARCH.format(table=self.table)
+        with self._lock:
+            for attempt in (1, 2):  # Neon closes idle connections: reconnect once, then give up
+                try:
+                    rows = self._connection().execute(sql, (lit, lit, k)).fetchall()
+                    break
+                except psycopg.OperationalError:
+                    self.close()
+                    if attempt == 2:
+                        raise
         return [(label, float(sim)) for label, sim in rows]
+
+    def close(self) -> None:
+        conn, self._conn = self._conn, None
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
 
     def drop(self) -> None:
         import psycopg
