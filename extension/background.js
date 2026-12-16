@@ -35,7 +35,7 @@ async function call(path, text, timeoutMs) {
       signal: controller.signal,
       headers: {
         "content-type": "application/json",
-        "x-api-key": token,
+        "x-api-key": String(token).trim(),
         // Asks GitHub's port forwarding to skip its browser warning page (harmless elsewhere).
         "X-Tunnel-Skip-AntiPhishing-Page": "true",
       },

@@ -33,7 +33,7 @@ MIN_TOKEN_CHARS = 16
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    if len(os.environ.get("EXTENSION_TOKEN", "")) < MIN_TOKEN_CHARS:
+    if len(_token()) < MIN_TOKEN_CHARS:
         raise RuntimeError(f"EXTENSION_TOKEN must be set to at least {MIN_TOKEN_CHARS} characters")
     await run_in_threadpool(get_semantic)  # load the embedding model before taking traffic
     yield
@@ -44,8 +44,13 @@ app = FastAPI(title="RedactGate extension API", version="0.1.0", lifespan=lifesp
               docs_url=None, redoc_url=None, openapi_url=None)
 
 
+def _token() -> str:
+    """The secret, with stray spaces or line breaks removed (they sneak in when a secret is pasted)."""
+    return os.environ.get("EXTENSION_TOKEN", "").strip()
+
+
 def require_token(x_api_key: str | None = Header(default=None)) -> None:
-    expected = os.environ.get("EXTENSION_TOKEN", "")
+    expected = _token()
     # compare_digest takes the same time however many characters match, so the token cannot be guessed bit by bit
     if not expected or not x_api_key or not hmac.compare_digest(x_api_key.encode(), expected.encode()):
         raise HTTPException(status_code=401, detail="invalid token")

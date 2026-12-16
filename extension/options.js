@@ -22,11 +22,12 @@ async function load() {
 $("save").addEventListener("click", async () => {
   const u = parse($("url").value);
   if (!u) return say("Enter an https address (or http://localhost).");
-  if ($("token").value.length < 16) return say("The token must be at least 16 characters.");
+  const token = $("token").value.trim();
+  if (token.length < 16) return say("The token must be at least 16 characters.");
   // Ask the browser for access to THIS server only (must be triggered by a click, like this one).
   const granted = await chrome.permissions.request({ origins: [u.origin + "/*"] });
   if (!granted) return say("Permission to reach that server was not granted, so nothing was saved.");
-  await chrome.storage.local.set({ apiUrl: u.origin, token: $("token").value, enabled: $("enabled").checked });
+  await chrome.storage.local.set({ apiUrl: u.origin, token, enabled: $("enabled").checked });
   say("Saved. Reload your chat tab, then start typing.");
 });
 

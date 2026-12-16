@@ -113,3 +113,11 @@ def test_budget_window_slides():
     b = ext_api.ChatBudget()
     assert [b.take(2, now=t) for t in (0, 1, 2)] == [0, 0, 59]
     assert b.take(2, now=61) == 0  # the first call is now older than 60 seconds
+
+
+def test_token_with_stray_whitespace_still_works(monkeypatch):
+    """A secret pasted with a trailing line break or spaces must still match the clean value the extension sends."""
+    monkeypatch.setenv("EXTENSION_TOKEN", "  " + TOKEN + "\n")
+    with TestClient(ext_api.app) as c:
+        assert post(c, "hello there", TOKEN).status_code == 200
+        assert post(c, "hello there", "wrong" * 5).status_code == 401
