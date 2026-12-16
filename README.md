@@ -31,7 +31,7 @@ These outputs come from the real `/v1/check` endpoint. Secrets are blocked and p
 | What about disguises it was never tuned on? (200-prompt held-out set) | **6.0%** with exact rules and normalisation, **62.0%** with the semantic layer |
 | How much time does it add? (the firewall only, 2-core machine) | p95 **0.21 ms** on ordinary text; p95 **39 ms** on a number-heavy mix where 27% of prompts need the embedding model |
 | Does it survive updates under load? | **39,834 requests, 0 failed**, across 3 rolling updates of a 2-replica Docker stack (about 86 to 90 requests/s on 2 shared cores) |
-| Tests | **198 passed**, 3 opt-in tests skipped (they need real Neon or Redis) |
+| Tests | **214 passed**, 3 opt-in tests skipped (they need real Neon or Redis) |
 
 ## How it works
 
@@ -72,7 +72,7 @@ flowchart LR
 git clone https://github.com/zappy007/redactgate && cd redactgate
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest -q                      # 198 passed, 3 skipped
+python -m pytest -q                      # 214 passed, 3 skipped
 
 export GROQ_API_KEY=...                  # only needed to chat with a real model
 uvicorn app.main:app --port 8000         # then open http://localhost:8000
@@ -106,6 +106,15 @@ python -m evals.bench_transport             # HTTP vs gRPC round trip, same mach
 ```
 
 The contract is `grpc_api/redactgate.proto`; regenerate the Python code with `scripts/gen_proto.sh` (needs `requirements-dev.txt`). The server has no TLS, so keep it on localhost or a private network. It is not part of the Docker stack.
+
+### Browser extension (optional demo)
+
+A Chrome or Edge extension in [`extension/`](extension/README.md) with two parts:
+
+- a **chat panel** (toolbar icon) that sends your messages through the firewall to the model, so personal data is hidden and secrets are blocked before the model sees anything;
+- a **warning pill** on ChatGPT, Claude, Gemini and Qwen that tells you when a draft contains personal data or a secret. On those sites it can only warn: it does not edit or block what you send.
+
+It talks to a small locked-down server (`app/ext_api.py`, port 8001) that needs a secret token and caps model calls. Start it with `scripts/start_ext_server.sh`. **Privacy trade-off:** your draft, including any personal data, is sent to *your own* server for checking before you decide to send it to the AI. It is a demo: it only works while that server is running.
 
 ### Docker stack (Nginx, two replicas, Redis)
 
@@ -234,19 +243,20 @@ Each result file records the git commit, a dirty flag, the dataset fingerprint a
 
 ## Roadmap
 
-A second held-out set written by someone else, a browser extension that warns inside chat pages as you type, scanning model replies, and a per-customer policy.
+A second held-out set written by someone else, scanning model replies, and a per-customer policy.
 
 ## Repository layout
 
 ```
 app/        FastAPI service: /v1/chat, /v1/check, chat page, audit log, Redis store
 grpc_api/   gRPC front door (Check) and its .proto file
+extension/  Chrome/Edge extension: chat panel and warning pill (see its README)
 firewall/   detectors, normalisation, semantic layer, policy, redaction, pipeline
 evals/      dataset generators, evaluation runner, latency benchmark
 loadtest/   Locust load test and report
 deploy/     Nginx config          scripts/   rolling update and zero-downtime test
 results/    every number in this README, as JSON and CSV
-tests/      198 tests
+tests/      214 tests
 ```
 
 Released under the [MIT License](LICENSE). Built by [zappy007](https://github.com/zappy007) as a learning project.
