@@ -34,7 +34,7 @@ These outputs come from the real `/v1/check` endpoint. Secrets are blocked and p
 | What about disguises it was never tuned on? (200-prompt held-out set) | **6.0%** with exact rules and normalisation, **62.0%** with the semantic layer |
 | How much time does it add? (the firewall only, 2-core machine) | p95 **0.21 ms** on ordinary text; p95 **39 ms** on a number-heavy mix where 27% of prompts need the embedding model |
 | Does it survive updates under load? | **39,834 requests, 0 failed**, across 3 rolling updates of a 2-replica Docker stack (about 86 to 90 requests/s on 2 shared cores) |
-| Tests | **214 passed**, 3 opt-in tests skipped (they need real Neon or Redis) |
+| Tests | **215 passed**, 3 opt-in tests skipped (they need real Neon or Redis) |
 
 ## How it works
 
@@ -75,7 +75,7 @@ flowchart LR
 git clone https://github.com/zappy007/redactgate && cd redactgate
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest -q                      # 214 passed, 3 skipped
+python -m pytest -q                      # 215 passed, 3 skipped
 
 export GROQ_API_KEY=...                  # only needed to chat with a real model
 uvicorn app.main:app --port 8000         # then open http://localhost:8000
@@ -259,7 +259,7 @@ evals/      dataset generators, evaluation runner, latency benchmark
 loadtest/   Locust load test and report
 deploy/     Nginx config          scripts/   rolling update and zero-downtime test
 results/    every number in this README, as JSON and CSV
-tests/      214 tests
+tests/      215 tests
 ```
 
 Released under the [MIT License](LICENSE). Built by [zappy007](https://github.com/zappy007) as a learning project.
