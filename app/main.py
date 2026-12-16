@@ -18,6 +18,7 @@ from app.llm import DEFAULT_MODEL, FakeLLM, GroqClient, LLMClient, LLMError
 from app.store import Store, cache_key, get_store
 from firewall.pipeline import check
 from firewall.policy import Action
+from firewall.service import check_draft
 
 logger = logging.getLogger("redactgate")
 
@@ -154,19 +155,9 @@ class CheckResponse(BaseModel):
 @app.post("/v1/check", response_model=CheckResponse)
 def check_only(request: ChatRequest, semantic=Depends(get_semantic)) -> CheckResponse:
     """Dry run: scan a draft message WITHOUT calling the LLM, so a UI can warn before sending."""
-    start = time.perf_counter()
-    result = check(request.prompt, semantic=semantic)
-    firewall_ms = round((time.perf_counter() - start) * 1000, 3)
-    kinds = [str(k) for k in result.kinds]
-    if result.action is Action.BLOCK:
-        message = "This message contains a secret (such as an API key). Remove it before sending."
-    elif result.action is Action.REDACT:
-        message = "This message contains personal data. It can be sent with those parts hidden."
-    else:
-        message = "Nothing sensitive found."
-    preview = result.safe_text if result.action is Action.REDACT else None
-    return CheckResponse(action=result.action, kinds=kinds, preview=preview,
-                         can_send=result.action is not Action.BLOCK, message=message, firewall_ms=firewall_ms)
+    draft = check_draft(request.prompt, semantic=semantic)
+    return CheckResponse(action=draft.action, kinds=draft.kinds, preview=draft.preview,
+                         can_send=draft.can_send, message=draft.message, firewall_ms=draft.firewall_ms)
 
 
 STATIC_DIR = Path(__file__).parent / "static"

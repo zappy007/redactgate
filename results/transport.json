@@ -1,0 +1,57 @@
+{
+  "what": "client-side round trip to /v1/check (HTTP) vs Check (gRPC), semantic layer off, one client, one persistent connection, both servers on the same machine",
+  "git_commit": "4c7a770",
+  "calls_per_run": 3000,
+  "warmup_calls": 300,
+  "repeats": 3,
+  "hardware": {
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "cores": 2,
+    "ram_gb": 7.8,
+    "python": "3.14.2",
+    "os": "Linux-6.8.0-1073-azure-x86_64-with-glibc2.39"
+  },
+  "prompts": 4,
+  "results": {
+    "http": {
+      "round_trip": {
+        "calls": 3000,
+        "mean_ms": 1.1436,
+        "p50_ms": 1.043,
+        "p95_ms": 1.562,
+        "p99_ms": 2.9713,
+        "max_ms": 6.3489,
+        "calls_per_sec": 874
+      },
+      "inside_firewall": {
+        "calls": 3000,
+        "mean_ms": 0.1517,
+        "p50_ms": 0.146,
+        "p95_ms": 0.239,
+        "p99_ms": 0.284,
+        "max_ms": 0.561,
+        "calls_per_sec": 6591
+      }
+    },
+    "grpc": {
+      "round_trip": {
+        "calls": 3000,
+        "mean_ms": 0.8186,
+        "p50_ms": 0.7495,
+        "p95_ms": 1.1858,
+        "p99_ms": 2.1761,
+        "max_ms": 4.0569,
+        "calls_per_sec": 1222
+      },
+      "inside_firewall": {
+        "calls": 3000,
+        "mean_ms": 0.1482,
+        "p50_ms": 0.141,
+        "p95_ms": 0.231,
+        "p99_ms": 0.28,
+        "max_ms": 0.599,
+        "calls_per_sec": 6748
+      }
+    }
+  }
+}

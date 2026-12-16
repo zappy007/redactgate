@@ -1,0 +1,2 @@
+# Only needed to regenerate grpc_api/*_pb2*.py (scripts/gen_proto.sh)
+grpcio-tools==1.86.1

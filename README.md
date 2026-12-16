@@ -31,7 +31,7 @@ These outputs come from the real `/v1/check` endpoint. Secrets are blocked and p
 | What about disguises it was never tuned on? (200-prompt held-out set) | **6.0%** with exact rules and normalisation, **62.0%** with the semantic layer |
 | How much time does it add? (the firewall only, 2-core machine) | p95 **0.21 ms** on ordinary text; p95 **39 ms** on a number-heavy mix where 27% of prompts need the embedding model |
 | Does it survive updates under load? | **39,834 requests, 0 failed**, across 3 rolling updates of a 2-replica Docker stack (about 86 to 90 requests/s on 2 shared cores) |
-| Tests | **191 passed**, 3 opt-in tests skipped (they need real Neon or Redis) |
+| Tests | **198 passed**, 3 opt-in tests skipped (they need real Neon or Redis) |
 
 ## How it works
 
@@ -72,7 +72,7 @@ flowchart LR
 git clone https://github.com/zappy007/redactgate && cd redactgate
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest -q                      # 191 passed, 3 skipped
+python -m pytest -q                      # 198 passed, 3 skipped
 
 export GROQ_API_KEY=...                  # only needed to chat with a real model
 uvicorn app.main:app --port 8000         # then open http://localhost:8000
@@ -92,8 +92,20 @@ curl -s localhost:8000/v1/check -H 'content-type: application/json' \
 | `POST /v1/check` | Dry run: action, kinds and a redacted preview, no model call |
 | `GET /` | A small chat page with a yellow warning (personal data) and a red block (secret) |
 | `GET /health`, `GET /ready` | Liveness; readiness (the semantic layer is loaded) |
+| gRPC `Check` | The same dry run as `/v1/check` over gRPC (see below) |
 
 **Settings** (environment variables): `GROQ_API_KEY`, `DATABASE_URL` (audit log and vectors), `REDIS_URL`, `SEMANTIC=1` (turn the semantic layer on), `SEMANTIC_THRESHOLD` (0.80), `SEMANTIC_BACKEND` (`memory` default, or `pg`), `RATE_LIMIT_PER_MIN` (30), `CACHE_TTL_SECONDS` (3600, `0` = off), `FIREWALL_REGIONS` (`IN,US`). Secrets are never committed; the project was built in GitHub Codespaces using Codespaces secrets.
+
+### gRPC interface (optional)
+
+The same dry-run check is available over gRPC, for callers that prefer a typed, binary protocol. Both front doors call one shared function (`firewall/service.py`), and a test checks that they return identical answers.
+
+```bash
+SEMANTIC=1 python -m grpc_api.server        # listens on 127.0.0.1:50051 (change with GRPC_ADDR)
+python -m evals.bench_transport             # HTTP vs gRPC round trip, same machine (about a minute)
+```
+
+The contract is `grpc_api/redactgate.proto`; regenerate the Python code with `scripts/gen_proto.sh` (needs `requirements-dev.txt`). The server has no TLS, so keep it on localhost or a private network. It is not part of the Docker stack.
 
 ### Docker stack (Nginx, two replicas, Redis)
 
@@ -162,6 +174,15 @@ By kind: phones 43/66, cards 21/29, Aadhaar 14/22, emails 18/30, API keys 12/24,
 
 Prompts that need the embedder take about 27 ms (p50); the rest take about 0.3 ms. The deployed app uses the **in-memory index**, loaded from Neon once at start-up. Reusing a single database connection cut pgvector search from 518 ms to 78 ms.
 
+**HTTP vs gRPC** (the same dry-run check, semantic layer off, one client, one persistent connection, both servers on the same 2-core machine; each call is timed from send to decoded reply; median of 3 runs of 3,000 calls):
+
+| Front door | p50 | p95 | p99 |
+|---|---|---|---|
+| HTTP `POST /v1/check` | 1.043 ms | **1.562 ms** | 2.971 ms |
+| gRPC `Check` | 0.750 ms | **1.186 ms** | 2.176 ms |
+
+gRPC was 24% lower at p95 and 28% lower at p50. The firewall itself takes about 0.15 ms of each call, so most of the round trip is transport and framework. This measures small messages from one client; it says nothing about many clients at once.
+
 **Load test through Nginx** (20 simulated users for 150 s; a rolling update of both replicas after 40 s; a fake model so the stack is measured **without** model time; Locust ran on the same 2 cores, so throughput is a lower bound):
 
 | Run | Requests | Failed | Throughput | p95 | Served by |
@@ -196,6 +217,7 @@ Each result file records the git commit, a dirty flag, the dataset fingerprint a
 - **Block keys, redact the rest.** A half-hidden key still leaks.
 - **No prompts in the audit log.** A log of prompts would be a new leak. The schema has no column for text, and a test checks it.
 - **Helpers fail open, the firewall doesn't.** If Redis or the audit database is down, requests still work and only the error type is logged. A replica started with `REQUIRE_SEMANTIC=1` refuses to start rather than serve with a weaker firewall.
+- **One code path, two front doors.** HTTP and gRPC both call `check_draft()`, so they cannot drift apart.
 - **Honest evaluation.** A frozen held-out set, a threshold chosen by a pre-written rule, results reported with their caveats.
 - **Measure, then decide.** The slow pgvector search was measured, fixed and still not deployed, because the in-memory index was twice as fast.
 
@@ -212,18 +234,19 @@ Each result file records the git commit, a dirty flag, the dataset fingerprint a
 
 ## Roadmap
 
-A second held-out set written by someone else, a browser extension that warns inside chat pages as you type, an optional gRPC interface, scanning model replies, and a per-customer policy.
+A second held-out set written by someone else, a browser extension that warns inside chat pages as you type, scanning model replies, and a per-customer policy.
 
 ## Repository layout
 
 ```
 app/        FastAPI service: /v1/chat, /v1/check, chat page, audit log, Redis store
+grpc_api/   gRPC front door (Check) and its .proto file
 firewall/   detectors, normalisation, semantic layer, policy, redaction, pipeline
 evals/      dataset generators, evaluation runner, latency benchmark
 loadtest/   Locust load test and report
 deploy/     Nginx config          scripts/   rolling update and zero-downtime test
 results/    every number in this README, as JSON and CSV
-tests/      191 tests
+tests/      198 tests
 ```
 
 Released under the [MIT License](LICENSE). Built by [zappy007](https://github.com/zappy007) as a learning project.

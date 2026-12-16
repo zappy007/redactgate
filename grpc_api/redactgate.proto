@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package redactgate.v1;
+
+// The same dry-run check as POST /v1/check, for callers that prefer gRPC.
+service Firewall {
+  rpc Check (CheckRequest) returns (CheckReply);
+}
+
+message CheckRequest {
+  string prompt = 1;
+}
+
+message CheckReply {
+  string action = 1;            // "allow", "redact" or "block"
+  repeated string kinds = 2;    // kinds found, never the values
+  string preview = 3;           // redacted text; empty unless action is "redact"
+  bool can_send = 4;            // false when blocked
+  string message = 5;           // a short sentence a UI can show
+  double firewall_ms = 6;       // time spent inside the firewall only
+}
