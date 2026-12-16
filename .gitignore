@@ -224,3 +224,4 @@ __marimo__/
 evals/dataset.jsonl
 evals/heldout.jsonl
 evals/refs.jsonl
+*.zip

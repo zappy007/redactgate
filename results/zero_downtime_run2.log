@@ -1,0 +1,196 @@
+== starting the stack (version v1)
+ Image redactgate:local Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 495B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.29kB done
+#2 DONE 0.0s
+
+#3 [auth] library/python:pull token for registry-1.docker.io
+#3 DONE 0.0s
+
+#4 [internal] load metadata for docker.io/library/python:3.14-slim
+#4 DONE 1.1s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 217B done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 2.11kB done
+#6 DONE 0.0s
+
+#7 [1/8] FROM docker.io/library/python:3.14-slim@sha256:03d49e06b761277805c529646a538515c22d7b1e2240fc62b704b0e027a2ae2e
+#7 resolve docker.io/library/python:3.14-slim@sha256:03d49e06b761277805c529646a538515c22d7b1e2240fc62b704b0e027a2ae2e 0.0s done
+#7 DONE 0.0s
+
+#8 [6/8] RUN python -c "from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5')"  && chown -R app:app /models  && HF_HUB_OFFLINE=1 python -c "from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5')"
+#8 CACHED
+
+#9 [5/8] RUN pip install -r requirements.txt
+#9 CACHED
+
+#10 [3/8] WORKDIR /app
+#10 CACHED
+
+#11 [4/8] COPY requirements.txt .
+#11 CACHED
+
+#12 [7/8] COPY app app
+#12 CACHED
+
+#13 [2/8] RUN useradd --system --uid 10001 --home-dir /app app
+#13 CACHED
+
+#14 [8/8] COPY firewall firewall
+#14 CACHED
+
+#15 exporting to image
+#15 exporting layers done
+#15 exporting manifest sha256:8840161cc49fe85552e8699c26aca5f93e4f52564d9937dcf630715d2cb78b24 done
+#15 exporting config sha256:776f0cfd2c73a4ee46e2eb21ef3f0ee40ff5b57523684c221c43a5fe4928cb7a done
+#15 exporting attestation manifest sha256:99a29eecf6fbe168088921d153ba4bd589ae00264cea8e18e21840fa9dd684db 0.0s done
+#15 exporting manifest list sha256:ec6bcf4e35362e4a85401bc7a941eced558c61d2d132d8a3eb26490a0b941e0d 0.0s done
+#15 naming to docker.io/library/redactgate:local
+#15 naming to docker.io/library/redactgate:local done
+#15 unpacking to docker.io/library/redactgate:local done
+#15 DONE 0.1s
+
+#16 resolving provenance for metadata file
+#16 DONE 0.0s
+ Image redactgate:local Built 
+ Container redactgate-nginx-1 Running 
+ Container redactgate-redis-1 Running 
+ Container redactgate-app1-1 Recreate 
+ Container redactgate-app2-1 Recreate 
+ Container redactgate-app1-1 Recreated 
+ Container redactgate-app2-1 Recreated 
+ Container redactgate-redis-1 Waiting 
+ Container redactgate-redis-1 Waiting 
+ Container redactgate-redis-1 Healthy 
+ Container redactgate-redis-1 Healthy 
+ Container redactgate-app2-1 Starting 
+ Container redactgate-app1-1 Starting 
+ Container redactgate-app2-1 Started 
+ Container redactgate-app1-1 Started 
+ Container redactgate-app2-1 Waiting 
+ Container redactgate-app1-1 Waiting 
+ Container redactgate-app2-1 Healthy 
+ Container redactgate-app1-1 Healthy 
+ Container redactgate-app2-1 Waiting 
+ Container redactgate-nginx-1 Waiting 
+ Container redactgate-redis-1 Waiting 
+ Container redactgate-app1-1 Waiting 
+ Container redactgate-nginx-1 Healthy 
+ Container redactgate-app1-1 Healthy 
+ Container redactgate-app2-1 Healthy 
+ Container redactgate-redis-1 Healthy 
+{"status":"ready","version":"v1"}
+== load: 20 users for 150s; rolling update after 40s
+[2026-12-15 12:41:41,958] codespaces-8db227/INFO/locust.main: Starting Locust 2.48.0
+[2026-12-15 12:41:41,959] codespaces-8db227/INFO/locust.main: Run time limit set to 150 seconds
+[2026-12-15 12:41:41,960] codespaces-8db227/INFO/locust.runners: Ramping to 20 users at a rate of 5.00 per second
+[2026-12-15 12:41:44,981] codespaces-8db227/INFO/locust.runners: All users spawned: {"Chatter": 20} (20 total users)
+== rolling update to version: v2
+ Image redactgate:local Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 495B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.29kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.14-slim
+#3 DONE 0.9s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 217B 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 2.11kB 0.0s done
+#5 DONE 0.0s
+
+#6 [1/8] FROM docker.io/library/python:3.14-slim@sha256:03d49e06b761277805c529646a538515c22d7b1e2240fc62b704b0e027a2ae2e
+#6 resolve docker.io/library/python:3.14-slim@sha256:03d49e06b761277805c529646a538515c22d7b1e2240fc62b704b0e027a2ae2e 0.1s done
+#6 DONE 0.1s
+
+#7 [7/8] COPY app app
+#7 CACHED
+
+#8 [2/8] RUN useradd --system --uid 10001 --home-dir /app app
+#8 CACHED
+
+#9 [4/8] COPY requirements.txt .
+#9 CACHED
+
+#10 [5/8] RUN pip install -r requirements.txt
+#10 CACHED
+
+#11 [3/8] WORKDIR /app
+#11 CACHED
+
+#12 [6/8] RUN python -c "from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5')"  && chown -R app:app /models  && HF_HUB_OFFLINE=1 python -c "from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5')"
+#12 CACHED
+
+#13 [8/8] COPY firewall firewall
+#13 CACHED
+
+#14 exporting to image
+#14 exporting layers 0.0s done
+#14 exporting manifest sha256:8840161cc49fe85552e8699c26aca5f93e4f52564d9937dcf630715d2cb78b24 done
+#14 exporting config sha256:776f0cfd2c73a4ee46e2eb21ef3f0ee40ff5b57523684c221c43a5fe4928cb7a done
+#14 exporting attestation manifest sha256:81954534931daeeb6145061d0b21d2a583a9ba694b14b42f2bee553e2f83bc75 0.0s done
+#14 exporting manifest list sha256:9a910d6219882518a312a5346dc4584dca960f4a0878a81f6517658c14f80dad 0.0s done
+#14 naming to docker.io/library/redactgate:local done
+#14 unpacking to docker.io/library/redactgate:local done
+#14 DONE 0.2s
+
+#15 resolving provenance for metadata file
+#15 DONE 0.0s
+ Image redactgate:local Built 
+== updating app1
+ Container redactgate-app1-1 Recreate 
+ Container redactgate-app1-1 Recreated 
+ Container redactgate-app1-1 Starting 
+ Container redactgate-app1-1 Started 
+ Container redactgate-app1-1 Waiting 
+ Container redactgate-app1-1 Healthy 
+== app1 is healthy
+== updating app2
+ Container redactgate-app2-1 Recreate 
+ Container redactgate-app2-1 Recreated 
+ Container redactgate-app2-1 Starting 
+ Container redactgate-app2-1 Started 
+ Container redactgate-app2-1 Waiting 
+ Container redactgate-app2-1 Healthy 
+== app2 is healthy
+== update finished: both replicas run v2
+[2026-12-15 12:44:11,524] codespaces-8db227/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-15 12:44:11,628] codespaces-8db227/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+POST     /v1/chat                                                                       13391     0(0.00%) |     94       3     808     56 |   89.47        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                     13391     0(0.00%) |     94       3     808     56 |   89.47        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+POST     /v1/chat                                                                               56     96    140    160    230    290    360    410    560    680    808  13391
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                             56     96    140    160    230    290    360    410    560    680    808  13391
+
+
+============================================================
+requests sent        : 13391
+failed requests      : 0
+throughput           : 89.5 requests/s  (= 322,103 per hour)
+latency p50 / p95 / p99 : 56 / 290 / 410 ms (through Nginx, fake LLM)
+served by version    : {'v1': 4973, 'v2': 8418}
+prompts in the mix   : 1000
+============================================================
+RESULT: PASS (zero failed requests while the replicas were updated)
