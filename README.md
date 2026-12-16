@@ -18,6 +18,9 @@ It is a portfolio project, built to learn how to make an AI safety layer **fast,
 | `my pan is ABCPE1234F` | **redact** | `my pan is [PAN]` |
 | `deploy with token ghp_...` | **block** (HTTP 403, the model is never called) | nothing |
 
+![Personal data is hidden before sending](docs/warning-yellow.png)
+![Secrets are blocked](docs/block-red.png)
+
 These outputs come from the real `/v1/check` endpoint. Secrets are blocked and personal data is redacted because a half-hidden key would still leak.
 
 ## Results at a glance
