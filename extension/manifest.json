@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "RedactGate",
+  "version": "0.1.0",
+  "description": "Warns you before you send personal data or secrets to an AI chat, and has a protected chat panel that hides personal data before the model sees it.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "storage",
+    "sidePanel"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*",
+        "https://claude.ai/*",
+        "https://gemini.google.com/*",
+        "https://chat.qwen.ai/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "action": {
+    "default_title": "RedactGate chat"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  }
+}

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RedactGate chat</title>
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <header>
+    <b>RedactGate chat</b>
+    <button id="clear" type="button">Clear</button>
+  </header>
+  <p class="note">Personal data is hidden before the model sees it, and secrets are blocked. Each message is answered on its own (no memory of earlier messages).</p>
+  <main id="log" aria-live="polite"></main>
+  <div id="warn" class="warn" hidden></div>
+  <form id="form">
+    <textarea id="draft" rows="3" placeholder="Type a message. Enter sends, Shift+Enter adds a line." aria-label="Message"></textarea>
+    <button id="send" type="submit">Send</button>
+  </form>
+  <script src="panel.js"></script>
+</body>
+</html>
